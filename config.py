@@ -148,7 +148,7 @@ class Config:
 
     # Google AdSense publisher ID (ca-pub-…). Used for the auto-ads script, the
     # site-verification meta tag and /ads.txt. Set it to blank to turn AdSense off.
-    ADSENSE_CLIENT = os.getenv("ADSENSE_CLIENT", "ca-pub-9225457212199610").strip()
+    ADSENSE_CLIENT = os.getenv("ADSENSE_CLIENT", "ca-pub-5437602044124743").strip()
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

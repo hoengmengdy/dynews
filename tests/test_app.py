@@ -293,12 +293,12 @@ class PublicTests(BaseCase):
 
     def test_home_loads_adsense_and_structured_ad_placements(self):
         response = self.client.get("/")
-        for marker in [b'content="ca-pub-9225457212199610"', b"adsbygoogle.js?client=ca-pub-9225457212199610",
+        for marker in [b'content="ca-pub-5437602044124743"', b"adsbygoogle.js?client=ca-pub-5437602044124743",
                        b"site-ad-leaderboard", b"site-ad-inline", b"site-ad-rail"]:
             self.assertIn(marker, response.data)
         self.assertNotIn(b"4300339037772943", response.data)
         ads = self.client.get("/ads.txt")
-        self.assertEqual(ads.get_data(as_text=True), "google.com, pub-9225457212199610, DIRECT, f08c47fec0942fa0\n")
+        self.assertEqual(ads.get_data(as_text=True), "google.com, pub-5437602044124743, DIRECT, f08c47fec0942fa0\n")
         self.app.config["ADSENSE_CLIENT"] = ""
         self.assertNotIn(b"adsbygoogle.js", self.client.get("/latest").data)
 
