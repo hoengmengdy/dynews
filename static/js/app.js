@@ -237,6 +237,68 @@
     revealItems.forEach((el) => el.classList.add('in'));
   }
 
+  /* ------------------------------------------------------------ ad banners
+     One size per screen (lg/md/sm), loaded when the slot nears the viewport.
+     Banners are loaded one at a time because each reads the global atOptions. */
+  const adConfigEl = $('#adConfig');
+  if (adConfigEl) {
+    let adCfg = null;
+    try { adCfg = JSON.parse(adConfigEl.textContent); } catch { /* invalid config: no banners */ }
+    const breakpoint = () => (window.innerWidth >= 992 ? 'lg' : window.innerWidth >= 768 ? 'md' : 'sm');
+    const queue = [];
+    let loading = false;
+    const loadNext = () => {
+      if (loading || !queue.length) return;
+      loading = true;
+      const { target, size } = queue.shift();
+      const [width, height] = size.split('x').map(Number);
+      window.atOptions = { key: adCfg.keys[size], format: 'iframe', height, width, params: {} };
+      const script = document.createElement('script');
+      script.src = adCfg.host + adCfg.keys[size];
+      script.setAttribute('data-cfasync', 'false');
+      let finished = false;
+      const finish = () => { if (finished) return; finished = true; loading = false; setTimeout(loadNext, 50); };
+      script.onload = () => setTimeout(finish, 400); // let the banner read atOptions before the next one changes it
+      script.onerror = finish;
+      setTimeout(finish, 6000);
+      target.appendChild(script);
+    };
+
+    const sticky = $('#adSticky');
+    let stickyDismissed = false;
+    try { stickyDismissed = sessionStorage.getItem('dynews-sticky-ad') === 'closed'; } catch { /* ignore */ }
+    if (sticky && breakpoint() === 'sm' && !stickyDismissed) {
+      sticky.hidden = false;
+      document.body.classList.add('has-sticky-ad');
+    }
+    $('[data-ad-sticky-close]')?.addEventListener('click', () => {
+      sticky.hidden = true;
+      document.body.classList.remove('has-sticky-ad');
+      try { sessionStorage.setItem('dynews-sticky-ad', 'closed'); } catch { /* ignore */ }
+    });
+
+    const observer = 'IntersectionObserver' in window
+      ? new IntersectionObserver((entries) => entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          queue.push(entry.target.__ad);
+          loadNext();
+        }), { rootMargin: '400px 0px' })
+      : null;
+
+    $$('[data-ad-slot]').forEach((slot) => {
+      const size = slot.dataset[breakpoint()];
+      const target = $('[data-ad-target]', slot);
+      if (!adCfg || !size || !adCfg.keys?.[size] || !target) { slot.hidden = true; return; }
+      const [width, height] = size.split('x').map(Number);
+      target.style.minHeight = `${height}px`; // reserve space so the page doesn't jump
+      target.style.maxWidth = `${width}px`;
+      slot.__ad = { target, size };
+      if (observer) observer.observe(slot);
+      else { queue.push(slot.__ad); loadNext(); }
+    });
+  }
+
   /* ------------------------------------------------------------ admin helpers */
   $$('[data-confirm]').forEach((form) => form.addEventListener('submit', (e) => { if (!confirm(form.dataset.confirm)) e.preventDefault(); }));
   $$('[data-loading]').forEach((form) => form.addEventListener('submit', () => {

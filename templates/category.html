@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from '_cards.html' import grid, lead_story, row, empty with context %}
-{% from '_ads.html' import banner_468, native %}
+{% from '_ads.html' import wide_inline, native %}
 {% block title %}{{ title }}{% if pagination.page > 1 %} — Page {{ pagination.page }}{% endif %} | {{ site_name }}{% endblock %}
 {% block description %}{{ description or (title ~ ' — the latest headlines and summaries on ' ~ site_name ~ '.') }}{% endblock %}
 {% block content %}
@@ -28,10 +28,10 @@
       <div class="col-12 col-lg-7">{{ lead_story(items[0]) }}</div>
       <div class="col-12 col-lg-5"><div class="d-grid gap-4">{% for a in items[1:4] %}{{ row(a, dek=True) }}{% endfor %}</div></div>
     </div>
-    <div class="site-ad site-ad-inline"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
+    {{ wide_inline() }}
     {{ grid(items[4:]) if items|length > 4 }}
     {% else %}
-    <div class="site-ad site-ad-inline"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
+    {{ wide_inline() }}
     {{ grid(items) }}
     {% endif %}
     {% include '_pagination.html' %}
@@ -41,6 +41,6 @@
     {% endcall %}
   {% endif %}
 
-  <div class="site-ad site-ad-native"><span class="ad-label">Sponsored</span>{{ native() }}</div>
+  {{ native() }}
 </section>
 {% endblock %}

@@ -311,9 +311,27 @@ mark { background: color-mix(in srgb, #ffd54a 55%, transparent); color: inherit;
 .site-ad-footer { min-height: 118px; margin-top: 3rem; padding: .25rem 1rem .75rem; }
 .site-ad-rail { width: 100%; padding: .25rem .5rem .75rem; }
 .ad-native { flex-basis: 100%; }
-.ad-mobile { display: none; }
 .ad-sidebar-inner { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
-.sponsored-link a { color: var(--muted); font-size: .8rem; text-decoration: underline; }
+.site-ad[hidden] { display: none !important; }
+.ad-placement[data-ad-target] { display: flex; align-items: center; justify-content: center; width: 100%; margin: 0 auto .5rem; }
+.ad-placement iframe { max-width: 100%; border: 0; }
+.site-ad-box { padding: .25rem .5rem .5rem; }
+
+/* sponsored direct-link card */
+.sponsored-card { display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--radius); background: linear-gradient(135deg, var(--accent-soft), var(--surface)); color: var(--text); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.sponsored-card:hover { color: var(--text); transform: translateY(-2px); box-shadow: var(--shadow); }
+.sponsored-card strong { font: 700 1.05rem/1.3 var(--font-head); }
+.sponsored-cta { align-self: flex-start; margin-top: .25rem; padding: .35rem .85rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 700; }
+
+/* mobile sticky banner */
+.ad-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040; display: flex; justify-content: center; padding: .25rem 0 calc(.25rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -6px 20px rgba(0, 0, 0, .08); }
+.ad-sticky[hidden] { display: none; }
+.ad-sticky .site-ad { border: 0; background: transparent; }
+.ad-sticky .ad-label { display: none; }
+.ad-sticky .ad-placement[data-ad-target] { margin: 0; }
+.ad-sticky-close { position: absolute; top: -14px; right: 8px; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font-size: 1.1rem; line-height: 1; box-shadow: var(--shadow); }
+body.has-sticky-ad { padding-bottom: 72px; }
+body.has-sticky-ad .back-to-top { bottom: 84px; }
 
 /* --------------------------------------------------------------- admin */
 .admin-body { background: var(--bg); }
@@ -382,8 +400,6 @@ mark { background: color-mix(in srgb, #ffd54a 55%, transparent); color: inherit;
     .article-dek { font-size: 1.1rem; }
     .article-body { font-size: 1.08rem; line-height: 1.75; }
     .page-header { padding: 1.5rem 0 1rem; }
-    .ad-desktop, .ad-wide, .site-ad-inline { display: none; }
-    .ad-mobile { display: block; }
     .site-ad-leaderboard, .site-ad-footer { min-height: 78px; padding-inline: 0; }
     .ad-sidebar-inner { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 1rem; }
     .search-hero input { height: 46px; }

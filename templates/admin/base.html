@@ -7,6 +7,7 @@
 {% block chrome_bottom %}{% endblock %}
 {% block ticker %}{% endblock %}
 {% block flashes %}{% endblock %}
+{% block ad_scripts %}{% endblock %}
 {% macro nav_link(endpoint, label, icon_name, match=None) -%}
 {% set active = request.endpoint == endpoint or (match and request.endpoint.startswith(match)) %}
 <a href="{{ url_for(endpoint) }}" class="{{ 'active' if active }}" {% if active %}aria-current="page"{% endif %}>{{ icon(icon_name, 18) }}{{ label }}</a>

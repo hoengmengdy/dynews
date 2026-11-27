@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from '_cards.html' import grid, empty with context %}
-{% from '_ads.html' import banner_468, native %}
+{% from '_ads.html' import wide_inline, native %}
 {% from '_icons.html' import icon %}
 {% block title %}{% if q %}“{{ q }}” — Search{% else %}Search{% endif %} | {{ site_name }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex, follow">{% endblock %}
@@ -34,6 +34,7 @@
   {% if has_query %}
     <p class="text-muted-2 small" data-highlight="{{ q }}">{{ pagination.total }} result{{ '' if pagination.total == 1 else 's' }}</p>
     {% if pagination.items %}
+      {{ wide_inline() }}
       <div data-highlight-scope="{{ q }}">{{ grid(pagination.items) }}</div>
       {% include '_pagination.html' %}
     {% else %}
@@ -45,6 +46,6 @@
     {% endcall %}
   {% endif %}
 
-  <div class="site-ad site-ad-native"><span class="ad-label">Sponsored</span>{{ native() }}</div>
+  {{ native() }}
 </section>
 {% endblock %}

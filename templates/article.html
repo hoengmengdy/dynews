@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from '_cards.html' import card, compact, bookmark_button with context %}
-{% from '_ads.html' import banner_468, native, rectangle %}
+{% from '_ads.html' import column_inline, native, rectangle, skyscraper_tall, sponsored %}
 {% from '_icons.html' import icon %}
 {% set canonical_url = url_for('main.article', slug=article.slug, _external=True) %}
 {% block title %}{{ article.title }} | {{ site_name }}{% endblock %}
@@ -66,7 +66,7 @@
         </figure>
         {% endif %}
 
-        <div class="site-ad site-ad-inline"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
+        {{ column_inline() }}
 
         {% if article.is_manual %}
           <div class="article-body">
@@ -83,19 +83,21 @@
           </aside>
         {% endif %}
 
-        <div class="site-ad site-ad-native"><span class="ad-label">Sponsored</span>{{ native() }}</div>
+        {{ native() }}
       </div>
     </article>
 
     <aside class="col-12 col-lg-4" aria-label="More news">
       <div class="sticky-col d-grid gap-4">
+        {{ rectangle() }}
+        {{ sponsored() }}
         {% if latest %}
         <section class="panel">
           <div class="section-head" style="border-top:0;padding-top:0"><h2>Latest news</h2><a class="more" href="{{ url_for('main.latest') }}">All →</a></div>
           {% for a in latest %}{{ compact(a) }}{% endfor %}
         </section>
         {% endif %}
-        <div class="site-ad site-ad-rail"><span class="ad-label">Advertisement</span>{{ rectangle() }}</div>
+        {{ skyscraper_tall() }}
       </div>
     </aside>
   </div>

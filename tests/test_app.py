@@ -297,6 +297,22 @@ class PublicTests(BaseCase):
                        b"site-ad-leaderboard", b"site-ad-inline", b"site-ad-rail"]:
             self.assertIn(marker, response.data)
         self.assertNotIn(b"4300339037772943", response.data)
+        for marker in [b'id="adConfig"', b"95c35852e4e1cd03f8da8fd4d9b88b4b", b"b92b2520ec1877409603ec1228a9af3f",
+                       b"https://bicea.org/21/87a42109e89ce54af5f1063f51861521", b"container-87a42109e89ce54af5f1063f51861521",
+                       b"https://afders.org/1/d65e2274131d9ee092efc074e6738a33", b"https://bicea.org/14/520eeb5fd470cf6cc421688cf3ec88f3",
+                       b"https://arwf.org/4/239478e3712dc8d74fc8486c0b1f4ffa", b'id="adSticky"']:
+            self.assertIn(marker, response.data)
+        self.assertNotIn(b"highperformanceformat.com", response.data)  # old network removed
+        self.assertEqual(response.data.count(b'id="container-87a42109e89ce54af5f1063f51861521"'), 1)  # native once per page
+        slug = Article.query.first().slug
+        self.assertIn(b"data-ad-slot", self.client.get(f"/article/{slug}").data)
+        for url in ["/admin/login"]:
+            page = self.client.get(url).data
+            self.assertNotIn(b"bicea.org", page)
+            self.assertNotIn(b"afders.org", page)
+        self.login()
+        self.assertNotIn(b"bicea.org", self.client.get("/admin/").data)
+        self.client.post("/admin/logout")
         ads = self.client.get("/ads.txt")
         self.assertEqual(ads.get_data(as_text=True), "google.com, pub-5437602044124743, DIRECT, f08c47fec0942fa0\n")
         self.app.config["ADSENSE_CLIENT"] = ""

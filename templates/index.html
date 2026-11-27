@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from '_cards.html' import lead_story, row, card, plain, compact, empty with context %}
-{% from '_ads.html' import banner_468, skyscraper_tall, skyscraper_short, native %}
+{% from '_ads.html' import wide_inline, column_inline, rectangle, skyscraper_tall, skyscraper_short, native, sponsored %}
 {% from '_icons.html' import icon %}
 
 {% block head %}
@@ -51,7 +51,7 @@
 </section>
 
 <div class="container-xl">
-  <div class="site-ad site-ad-inline" aria-label="Advertisement"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
+  {{ wide_inline() }}
 </div>
 
 <div class="container-xl">
@@ -78,14 +78,16 @@
           </div>
         </div>
       </section>
-      {% if loop.index == 2 %}
-      <div class="site-ad site-ad-native mb-5" aria-label="Sponsored content"><span class="ad-label">Sponsored</span>{{ native() }}</div>
-      {% endif %}
+      {% if loop.index == 2 %}<div class="mb-5">{{ native() }}</div>{% endif %}
+      {% if loop.index == 4 %}{{ column_inline() }}{% endif %}
       {% endfor %}
+      {% if sections|length < 2 %}{{ native() }}{% endif %}
     </div>
 
     <aside class="col-12 col-lg-4" aria-label="Trending and popular">
       <div class="sticky-col d-grid gap-4">
+        {{ rectangle() }}
+        {{ sponsored() }}
         {% if trending %}
         <section class="panel" aria-labelledby="trendingTitle">
           <div class="section-head" style="border-top:0;padding-top:0"><h2 id="trendingTitle">Trending now</h2></div>
@@ -103,8 +105,8 @@
         </section>
         {% endif %}
         <div class="ad-sidebar-inner">
-          <div class="site-ad site-ad-rail"><span class="ad-label">Advertisement</span>{{ skyscraper_short() }}</div>
-          <div class="site-ad site-ad-rail d-none d-lg-flex"><span class="ad-label">Advertisement</span>{{ skyscraper_tall() }}</div>
+          {{ skyscraper_tall() }}
+          <div class="d-lg-none w-100">{{ skyscraper_short() }}</div>
         </div>
       </div>
     </aside>
