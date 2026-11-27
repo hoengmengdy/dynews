@@ -1,43 +1,114 @@
 {% extends 'base.html' %}
-{% from '_cards.html' import cards %}
+{% from '_cards.html' import lead_story, row, card, plain, compact, empty with context %}
 {% from '_ads.html' import banner_468, skyscraper_tall, skyscraper_short, native %}
+{% from '_icons.html' import icon %}
+
+{% block head %}
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": site_name, "url": url_for('main.index', _external=True),
+  "potentialAction": {"@type": "SearchAction", "target": url_for('main.search', _external=True) ~ "?q={search_term_string}", "query-input": "required name=search_term_string"}}|tojson }}</script>
+{% endblock %}
+
 {% block content %}
-<section class="hero container py-5">
-  <div class="section-kicker">Today's briefing</div>
-  <h1>News worth bringing<br>to the table.</h1>
-  <p>Clear, current headlines from NBC News—collected in one calm place.</p>
+<h1 class="visually-hidden">{{ site_name }} — latest news</h1>
+{% if not lead %}
+<section class="container-xl py-5">
+  {% call empty('The newsroom is warming up', 'No stories have been collected yet. Stories are imported automatically from the configured news sources every few minutes.') %}
+    {% if is_admin %}<a class="btn btn-brand mt-2" href="{{ url_for('admin.sync') }}">Open synchronization</a>{% endif %}
+  {% endcall %}
 </section>
-<div class="container pb-5">
-  <div class="row g-4 news-layout">
-    <div class="col-12 col-lg-9">
-      {% if featured %}
-      <section class="mb-5">
-        <div class="section-heading"><span>Featured</span></div>
-        <article class="featured row g-0 overflow-hidden">
-          <div class="col-lg-7"><img src="{{ featured.image_url or url_for('static', filename='images/fallback-news.svg') }}" alt="" fetchpriority="high" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/fallback-news.svg') }}'"></div>
-          <div class="col-lg-5 p-4 d-flex flex-column justify-content-center"><div><span class="category">{{ featured.category }}</span><span class="time">{{ featured.published_at|relative_time }}</span></div><h2><a href="{{ url_for('main.article', slug=featured.slug) }}">{{ featured.title }}</a></h2><p class="excerpt">{{ featured.description|truncate(240) }}</p><div class="source mb-3">Source: NBC News</div><a class="btn btn-brand align-self-start" href="{{ url_for('main.article', slug=featured.slug) }}">Read story</a></div>
-        </article>
+{% else %}
+
+{# ---------- top stories ---------- #}
+<section class="container-xl pt-4 home-block" aria-label="Top stories">
+  <div class="row g-4">
+    <div class="col-12 col-lg-6">{{ lead_story(lead) }}</div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="d-grid gap-4">
+        {% for a in secondary[:2] %}{{ plain(a, dek=False) }}{% endfor %}
+      </div>
+      {% if secondary|length > 2 %}
+      <div class="mt-4 pt-1">
+        {% for a in secondary[2:] %}{{ compact(a) }}{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <aside class="live-panel" aria-labelledby="liveTitle" data-live-latest data-endpoint="{{ url_for('api.news', per_page=8) }}">
+        <div class="section-head"><h2 id="liveTitle"><span class="live-dot" aria-hidden="true"></span>Latest</h2><a class="more" href="{{ url_for('main.latest') }}">All →</a></div>
+        <button class="new-stories-btn" type="button" data-new-stories></button>
+        <ol class="timeline" data-timeline>
+          {% for a in latest[:8] %}
+          <li data-id="{{ a.id }}">
+            <time datetime="{{ a.published_at|iso_utc }}" data-relative>{{ a.published_at|relative_time }}</time>
+            <a href="{{ url_for('main.article', slug=a.slug) }}">{{ a.title }}</a>
+            <span class="src">{{ a.source }} · {{ a.category_name }}</span>
+          </li>
+          {% endfor %}
+        </ol>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<div class="container-xl">
+  <div class="site-ad site-ad-inline" aria-label="Advertisement"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
+</div>
+
+<div class="container-xl">
+  <div class="row g-4 g-lg-5">
+    <div class="col-12 col-lg-8">
+      {# ---------- more latest ---------- #}
+      {% if latest|length > 8 %}
+      <section class="home-block" aria-labelledby="moreLatest">
+        <div class="section-head"><h2 id="moreLatest">Just in</h2><a class="more" href="{{ url_for('main.latest') }}">View all latest →</a></div>
+        <div class="row g-4">
+          {% for a in latest[8:14] %}<div class="col-12 col-sm-6">{{ card(a) }}</div>{% endfor %}
+        </div>
       </section>
       {% endif %}
-      <div class="site-ad site-ad-inline" aria-label="Advertisement">
-        <span class="ad-label">Advertisement</span>
-        {{ banner_468() }}
-      </div>
-      <section>
-        <div class="section-heading d-flex justify-content-between"><span>Latest News</span><a href="{{ url_for('main.latest') }}">View all →</a></div>
-        {{ cards(articles) }}
+
+      {# ---------- category sections ---------- #}
+      {% for section in sections %}
+      <section class="home-block" aria-labelledby="sec-{{ section.category.slug }}">
+        <div class="section-head"><h2 id="sec-{{ section.category.slug }}">{{ section.category.name }}</h2><a class="more" href="{{ url_for('main.category', category=section.category.slug) }}">More {{ section.category.name }} →</a></div>
+        <div class="row g-4">
+          <div class="col-12 col-md-7">{{ plain(section.articles[0]) }}</div>
+          <div class="col-12 col-md-5">
+            <div class="d-grid gap-3">{% for a in section.articles[1:] %}{{ row(a) }}{% endfor %}</div>
+          </div>
+        </div>
       </section>
-      <div class="site-ad site-ad-native" aria-label="Sponsored content">
-        <span class="ad-label">Sponsored</span>
-        {{ native() }}
-      </div>
+      {% if loop.index == 2 %}
+      <div class="site-ad site-ad-native mb-5" aria-label="Sponsored content"><span class="ad-label">Sponsored</span>{{ native() }}</div>
+      {% endif %}
+      {% endfor %}
     </div>
-    <aside class="col-12 col-lg-3 ad-sidebar" aria-label="Advertisements">
-      <div class="ad-sidebar-inner">
-        <div class="site-ad site-ad-rail"><span class="ad-label">Advertisement</span>{{ skyscraper_short() }}</div>
-        <div class="site-ad site-ad-rail"><span class="ad-label">Advertisement</span>{{ skyscraper_tall() }}</div>
+
+    <aside class="col-12 col-lg-4" aria-label="Trending and popular">
+      <div class="sticky-col d-grid gap-4">
+        {% if trending %}
+        <section class="panel" aria-labelledby="trendingTitle">
+          <div class="section-head" style="border-top:0;padding-top:0"><h2 id="trendingTitle">Trending now</h2></div>
+          <ol class="rank-list">
+            {% for a in trending %}
+            <li><div><a href="{{ url_for('main.article', slug=a.slug) }}">{{ a.title }}</a><small>{{ a.source }} · {{ a.published_at|relative_time }} · {{ a.view_count }} read{{ 's' if a.view_count != 1 }}</small></div></li>
+            {% endfor %}
+          </ol>
+        </section>
+        {% endif %}
+        {% if popular %}
+        <section class="panel" aria-labelledby="popularTitle">
+          <div class="section-head" style="border-top:0;padding-top:0"><h2 id="popularTitle">Most read this month</h2></div>
+          {% for a in popular %}{{ compact(a) }}{% endfor %}
+        </section>
+        {% endif %}
+        <div class="ad-sidebar-inner">
+          <div class="site-ad site-ad-rail"><span class="ad-label">Advertisement</span>{{ skyscraper_short() }}</div>
+          <div class="site-ad site-ad-rail d-none d-lg-flex"><span class="ad-label">Advertisement</span>{{ skyscraper_tall() }}</div>
+        </div>
       </div>
     </aside>
   </div>
 </div>
+{% endif %}
 {% endblock %}

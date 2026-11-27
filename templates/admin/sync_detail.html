@@ -1,0 +1,27 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import status_pill with context %}
+{% block admin_title %}Sync #{{ run.id }}{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar">
+  <div><h1>Sync #{{ run.id }} {{ status_pill(run.status) }}</h1><p>Started {{ run.started_at|local_time }} · trigger: {{ run.trigger }}{% if run.duration_seconds is not none %} · {{ run.duration_seconds }} s{% endif %}</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('admin.sync') }}">Back</a>
+</div>
+<div class="row g-3 mb-4">
+  {% for label, value in [('Sources', run.sources_total), ('Failed sources', run.sources_failed), ('Found', run.found), ('New', run.added), ('Duplicates', run.duplicates), ('Invalid / failed', run.failed)] %}
+  <div class="col-6 col-md-4 col-xl-2"><div class="kpi"><div class="kpi-label">{{ label }}</div><div class="kpi-value">{{ value }}</div></div></div>
+  {% endfor %}
+</div>
+<div class="card-x">
+  <div class="card-x-head"><h2>Log</h2></div>
+  <div class="table-responsive">
+    <table class="table table-x">
+      <thead><tr><th>Time</th><th>Level</th><th>Source</th><th>Message</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr><td class="text-nowrap text-muted-2">{{ log.created_at|local_time('%H:%M:%S') }}</td><td>{{ status_pill(log.level) }}</td><td class="text-nowrap">{{ log.source_name or 'System' }}</td><td class="log-msg">{{ log.message }}</td></tr>
+        {% else %}<tr><td colspan="4" class="text-center text-muted-2 py-4">No log entries.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

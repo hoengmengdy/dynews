@@ -1,13 +1,46 @@
 {% extends 'base.html' %}
-{% from '_cards.html' import cards %}
+{% from '_cards.html' import grid, lead_story, row, empty with context %}
 {% from '_ads.html' import banner_468, native %}
-{% block title %}{{ title }} | Dy News{% endblock %}
+{% block title %}{{ title }}{% if pagination.page > 1 %} — Page {{ pagination.page }}{% endif %} | {{ site_name }}{% endblock %}
+{% block description %}{{ description or (title ~ ' — the latest headlines and summaries on ' ~ site_name ~ '.') }}{% endblock %}
 {% block content %}
-<section class="container py-5">
-  <div class="section-kicker">Browse coverage</div><h1 class="page-title">{{ title }}</h1>
-  <div class="site-ad site-ad-inline"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
-  {{ cards(pagination.items) }}
-  {% include '_pagination.html' %}
+<section class="container-xl">
+  <header class="page-header">
+    <span class="kicker">{{ kicker }}</span>
+    <h1 class="page-title">{{ title }}</h1>
+    {% if description %}<p class="page-dek">{{ description }}</p>{% endif %}
+    <p class="text-muted-2 small mt-2 mb-0">{{ pagination.total }} stor{{ 'y' if pagination.total == 1 else 'ies' }}</p>
+  </header>
+
+  {% if nav_categories %}
+  <nav class="chips mb-4" aria-label="Sections">
+    <a class="chip {{ 'active' if request.endpoint == 'main.latest' }}" href="{{ url_for('main.latest') }}">All latest</a>
+    {% for c in nav_categories %}
+    <a class="chip {{ 'active' if category and category.slug == c.slug }}" href="{{ url_for('main.category', category=c.slug) }}">{{ c.name }} <small>{{ c.count }}</small></a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  {% set items = pagination.items %}
+  {% if items %}
+    {% if pagination.page == 1 and items|length >= 4 %}
+    <div class="row g-4 mb-5">
+      <div class="col-12 col-lg-7">{{ lead_story(items[0]) }}</div>
+      <div class="col-12 col-lg-5"><div class="d-grid gap-4">{% for a in items[1:4] %}{{ row(a, dek=True) }}{% endfor %}</div></div>
+    </div>
+    <div class="site-ad site-ad-inline"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
+    {{ grid(items[4:]) if items|length > 4 }}
+    {% else %}
+    <div class="site-ad site-ad-inline"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
+    {{ grid(items) }}
+    {% endif %}
+    {% include '_pagination.html' %}
+  {% else %}
+    {% call empty('No stories in this section yet', 'New stories will appear here automatically as soon as they are published by our sources.') %}
+      <a class="btn btn-ghost mt-2" href="{{ url_for('main.latest') }}">Browse the latest news</a>
+    {% endcall %}
+  {% endif %}
+
   <div class="site-ad site-ad-native"><span class="ad-label">Sponsored</span>{{ native() }}</div>
 </section>
 {% endblock %}

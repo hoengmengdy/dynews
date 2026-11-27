@@ -1,0 +1,58 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import post_button with context %}
+{% from '_icons.html' import icon %}
+{% block admin_title %}Stories{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar">
+  <div><h1>Stories</h1><p>{{ '{:,}'.format(pagination.total) }} matching stor{{ 'y' if pagination.total == 1 else 'ies' }}</p></div>
+  <a class="btn btn-brand" href="{{ url_for('admin.article_new') }}">{{ icon('plus', 16) }} New story</a>
+</div>
+
+<form class="card-x card-x-body mb-3 d-flex flex-wrap gap-2 align-items-end" method="get">
+  <div class="flex-grow-1" style="min-width:200px"><label class="form-label small fw-semibold" for="f-q">Search</label><input id="f-q" class="form-control form-control-sm" type="search" name="q" value="{{ q }}" placeholder="Headline, summary or publisher"></div>
+  <div><label class="form-label small fw-semibold" for="f-cat">Section</label><select id="f-cat" class="form-select form-select-sm" name="category"><option value="">All</option>{% for slug, name in categories %}<option value="{{ slug }}" {{ 'selected' if filters.category == slug }}>{{ name }}</option>{% endfor %}</select></div>
+  <div><label class="form-label small fw-semibold" for="f-src">Publisher</label><select id="f-src" class="form-select form-select-sm" name="source"><option value="">All</option>{% for p in publishers %}<option {{ 'selected' if filters.source == p }}>{{ p }}</option>{% endfor %}</select></div>
+  <div><label class="form-label small fw-semibold" for="f-status">Status</label><select id="f-status" class="form-select form-select-sm" name="status">{% for v, l in [('', 'Any'), ('published', 'Published'), ('draft', 'Drafts'), ('featured', 'Featured'), ('breaking', 'Breaking')] %}<option value="{{ v }}" {{ 'selected' if filters.status == v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label class="form-label small fw-semibold" for="f-origin">Origin</label><select id="f-origin" class="form-select form-select-sm" name="origin">{% for v, l in [('', 'Any'), ('rss', 'RSS'), ('api', 'API'), ('manual', 'Written here')] %}<option value="{{ v }}" {{ 'selected' if filters.origin == v }}>{{ l }}</option>{% endfor %}</select></div>
+  <button class="btn btn-sm btn-ghost" type="submit">Filter</button>
+  {% if q or filters.values()|select|list %}<a class="btn btn-sm btn-link" href="{{ url_for('admin.articles') }}">Reset</a>{% endif %}
+</form>
+
+<div class="card-x">
+  <div class="table-responsive">
+    <table class="table table-x">
+      <thead><tr><th></th><th>Story</th><th>Section</th><th>Source</th><th>Published</th><th>Views</th><th>Flags</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% set here = request.full_path %}
+      {% for a in pagination.items %}
+        <tr>
+          <td><img class="thumb" src="{{ a.image_url or url_for('static', filename='images/fallback-news.svg') }}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="{{ url_for('static', filename='images/fallback-news.svg') }}"></td>
+          <td class="title-cell"><a href="{{ url_for('admin.article_edit', article_id=a.id) }}">{{ a.title }}</a><div class="small text-muted-2"><a href="{{ url_for('main.article', slug=a.slug) }}" target="_blank" rel="noopener">View ↗</a> · {{ {'rss': 'RSS', 'api': 'API', 'manual': 'Written here'}.get(a.origin, a.origin) }}</div></td>
+          <td>{{ a.category_name }}</td>
+          <td class="text-nowrap">{{ a.source }}</td>
+          <td class="text-nowrap text-muted-2" title="{{ a.published_at|local_time }}">{{ a.published_at|relative_time }}</td>
+          <td>{{ a.view_count }}</td>
+          <td class="text-nowrap">
+            {% if not a.is_published %}<span class="pill pill-warn">Draft</span>{% endif %}
+            {% if a.is_featured %}<span class="pill pill-info">Featured</span>{% endif %}
+            {% if a.is_breaking %}<span class="pill pill-err">Breaking</span>{% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+              <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.article_edit', article_id=a.id) }}">Edit</a>
+              {{ post_button(url_for('admin.article_toggle', article_id=a.id, field='published'), 'Unpublish' if a.is_published else 'Publish', next=here) }}
+              {{ post_button(url_for('admin.article_toggle', article_id=a.id, field='featured'), 'Unfeature' if a.is_featured else 'Feature', next=here) }}
+              {{ post_button(url_for('admin.article_toggle', article_id=a.id, field='breaking'), 'Not breaking' if a.is_breaking else 'Breaking', next=here) }}
+              {{ post_button(url_for('admin.article_delete', article_id=a.id), 'Delete', 'btn btn-outline-danger btn-xs', confirm='Delete this story permanently?', next=here) }}
+            </div>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-center text-muted-2 py-5">No stories match these filters.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include '_pagination.html' %}
+{% endblock %}

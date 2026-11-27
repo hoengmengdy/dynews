@@ -1,0 +1,28 @@
+# Triggers the news synchronization every 10 minutes for hosts without a
+# long-running scheduler (Vercel) or that sleep when idle (Render free plan).
+# Setup: repository Settings > Secrets and variables > Actions, add
+#   SYNC_URL     e.g. https://your-site.example.com/api/cron/sync
+#   CRON_SECRET  the same value as the site's CRON_SECRET environment variable
+name: News sync
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger synchronization
+        env:
+          SYNC_URL: ${{ secrets.SYNC_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SYNC_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "SYNC_URL or CRON_SECRET secret not configured; skipping."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 240 --retry 2 --retry-delay 20 \
+            -H "Authorization: Bearer $CRON_SECRET" "$SYNC_URL"

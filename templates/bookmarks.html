@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}Saved stories | {{ site_name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="container-xl">
+  <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+      <span class="kicker">Your reading list</span>
+      <h1 class="page-title">Saved stories</h1>
+      <p class="page-dek">Stories you bookmark are saved on this device only.</p>
+    </div>
+    <button type="button" class="btn btn-ghost" data-clear-bookmarks hidden>Clear all</button>
+  </header>
+
+  <div id="bookmarkList" data-endpoint="{{ url_for('api.news') }}" data-article-base="{{ url_for('main.article', slug='__slug__') }}" data-category-base="{{ url_for('main.category', category='__cat__') }}" data-fallback="{{ url_for('static', filename='images/fallback-news.svg') }}">
+    <div class="row g-4" aria-hidden="true">
+      {% for _ in range(3) %}
+      <div class="col-12 col-sm-6 col-lg-4"><div class="story story--card"><div class="skeleton skeleton-media"></div><div class="skeleton skeleton-line w-40"></div><div class="skeleton skeleton-line lg"></div><div class="skeleton skeleton-line w-80"></div><div class="skeleton skeleton-line w-60"></div></div></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <template id="bookmarkEmpty">
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon('bookmark', 28) }}</div>
+      <h2>No saved stories yet</h2>
+      <p>Tap the bookmark icon on any story to save it here for later.</p>
+      <a class="btn btn-brand mt-2" href="{{ url_for('main.latest') }}">Browse the latest news</a>
+    </div>
+  </template>
+  <template id="bookmarkError">
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon('alert', 28) }}</div>
+      <h2>Couldn’t load your saved stories</h2>
+      <p>Please check your connection and try again.</p>
+      <button type="button" class="btn btn-ghost mt-2" data-retry>Try again</button>
+    </div>
+  </template>
+</section>
+{% endblock %}

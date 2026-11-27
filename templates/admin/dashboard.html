@@ -1,0 +1,85 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import status_pill, post_button with context %}
+{% from '_icons.html' import icon %}
+{% block admin_title %}Overview{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar">
+  <div><h1>Newsroom admin</h1><p>Overview of stories, sources and automatic updates · {{ now_local.strftime('%H:%M') }} Phnom Penh</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-ghost" href="{{ url_for('admin.article_new') }}">{{ icon('plus', 16) }} New story</a>
+    {{ post_button(url_for('admin.sync_run'), icon('refresh', 16) ~ ' Sync now', 'btn btn-brand', loading='Syncing…', next=url_for('admin.dashboard')) }}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Published stories</div><div class="kpi-value">{{ '{:,}'.format(stats.published) }}</div><div class="kpi-sub">{{ stats.last_24h }} added in the last 24 h{% if stats.drafts %} · {{ stats.drafts }} drafts{% endif %}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Categories</div><div class="kpi-value">{{ stats.categories }}</div><div class="kpi-sub">{{ by_category|length }} with stories</div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">News sources</div><div class="kpi-value">{{ stats.sources_enabled }}<span class="fs-6 text-muted-2"> / {{ stats.sources }}</span></div><div class="kpi-sub">{% if stats.sources_failing %}<span class="text-danger">{{ stats.sources_failing }} failing</span>{% else %}enabled, none failing{% endif %}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Reader views</div><div class="kpi-value">{{ '{:,}'.format(stats.views or 0) }}</div><div class="kpi-sub">all time</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-xl-8">
+    <div class="card-x mb-4">
+      <div class="card-x-head"><h2>Automatic updates</h2><a class="small fw-semibold" href="{{ url_for('admin.sync') }}">Settings →</a></div>
+      <div class="card-x-body">
+        <div class="row g-3 small">
+          <div class="col-6 col-md-3"><div class="text-muted-2">Status</div><div class="fw-semibold mt-1">{% if running %}{{ status_pill('running') }}{% elif settings.auto_sync_enabled %}<span class="pill pill-ok">On · every {{ settings.sync_interval_minutes }} min</span>{% else %}<span class="pill pill-warn">Paused</span>{% endif %}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted-2">Last successful sync</div><div class="fw-semibold mt-1">{{ status.last_success_at|relative_time if status and status.last_success_at else 'Never' }}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted-2">Last result</div><div class="fw-semibold mt-1">{% if status %}{{ status.last_added or 0 }} new · {{ status.last_duplicates or 0 }} dup.{% else %}—{% endif %}</div></div>
+          <div class="col-6 col-md-3"><div class="text-muted-2">Next run (approx.)</div><div class="fw-semibold mt-1">{% if next_run and settings.auto_sync_enabled %}{{ next_run|local_time('%H:%M') }}{% else %}—{% endif %}</div></div>
+        </div>
+        {% if not scheduler_active %}<p class="small text-muted-2 mt-3 mb-0">{{ icon('clock', 14) }} The in-process scheduler is not running in this worker (e.g. serverless). Updates run through the cron endpoint or on the next visit when due.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="card-x mb-4">
+      <div class="card-x-head"><h2>Recently added stories</h2><a class="small fw-semibold" href="{{ url_for('admin.articles') }}">All stories →</a></div>
+      <div class="table-responsive">
+        <table class="table table-x">
+          <thead><tr><th>Story</th><th>Section</th><th>Source</th><th>Added</th></tr></thead>
+          <tbody>
+            {% for a in recent_articles %}
+            <tr><td class="title-cell"><a href="{{ url_for('admin.article_edit', article_id=a.id) }}">{{ a.title }}</a></td><td>{{ a.category_name }}</td><td class="text-nowrap">{{ a.source }}</td><td class="text-nowrap text-muted-2">{{ a.created_at|relative_time }}</td></tr>
+            {% else %}<tr><td colspan="4" class="text-center text-muted-2 py-4">No stories yet — run a sync to import the latest news.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-x">
+      <div class="card-x-head"><h2>Synchronization history</h2><a class="small fw-semibold" href="{{ url_for('admin.sync') }}">Full history →</a></div>
+      <div class="table-responsive">
+        <table class="table table-x">
+          <thead><tr><th>Started</th><th>Trigger</th><th>Status</th><th>New</th><th>Found</th><th>Duration</th></tr></thead>
+          <tbody>
+            {% for r in recent_runs %}
+            <tr><td class="text-nowrap"><a href="{{ url_for('admin.sync_detail', run_id=r.id) }}">{{ r.started_at|local_time('%b %d, %H:%M') }}</a></td><td>{{ r.trigger }}</td><td>{{ status_pill(r.status) }}</td><td class="fw-semibold">{{ r.added }}</td><td>{{ r.found }}</td><td class="text-muted-2">{{ r.duration_seconds ~ ' s' if r.duration_seconds is not none else '—' }}</td></tr>
+            {% else %}<tr><td colspan="6" class="text-center text-muted-2 py-4">No synchronization has run yet.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="card-x mb-4">
+      <div class="card-x-head"><h2>Stories by section</h2><a class="small fw-semibold" href="{{ url_for('admin.categories') }}">Manage →</a></div>
+      <div class="card-x-body">
+        {% set max_count = (by_category|map(attribute=2)|max) if by_category else 1 %}
+        {% for name, slug, count in by_category %}
+        <div class="mb-3"><div class="d-flex justify-content-between small mb-1"><a href="{{ url_for('admin.articles', category=slug) }}" class="fw-semibold">{{ name }}</a><span class="text-muted-2">{{ count }}</span></div><div class="bar"><span style="width: {{ (count / max_count * 100)|round(1) }}%"></span></div></div>
+        {% else %}<p class="text-muted-2 small mb-0">No stories yet.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="card-x">
+      <div class="card-x-head"><h2>Recent errors</h2><a class="small fw-semibold" href="{{ url_for('admin.logs', level='error') }}">All logs →</a></div>
+      <div class="card-x-body">
+        {% for log in recent_errors %}
+        <div class="mb-3"><div class="small fw-semibold">{{ log.source_name or 'System' }} <span class="text-muted-2 fw-normal">· {{ log.created_at|relative_time }}</span></div><div class="log-msg text-danger">{{ log.message|truncate(220) }}</div></div>
+        {% else %}<p class="text-muted-2 small mb-0">{{ icon('eye', 14) }} No errors recorded. All good.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

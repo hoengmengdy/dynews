@@ -4,22 +4,25 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --bind 0.0.0.0:$PORT app:app
-    healthCheckPath: /
+    # Multiple workers are safe: a database lock ensures only one sync runs at a time.
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 app:app
+    healthCheckPath: /robots.txt
     autoDeploy: true
 
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
-
       - key: SECRET_KEY
         generateValue: true
-
+      - key: CRON_SECRET
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: APP_TIMEZONE
+        value: Asia/Phnom_Penh
       - key: DATABASE_URL
         sync: false
-
       - key: ADMIN_USERNAME
         sync: false
-
       - key: ADMIN_PASSWORD
         sync: false

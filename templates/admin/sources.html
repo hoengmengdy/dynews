@@ -1,0 +1,44 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import status_pill, post_button with context %}
+{% from '_icons.html' import icon %}
+{% block admin_title %}Sources{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar">
+  <div><h1>News sources</h1><p>RSS feeds and official news APIs. Only headlines, short summaries and thumbnails are imported, always credited and linked to the publisher.</p></div>
+  <a class="btn btn-brand" href="{{ url_for('admin.source_new') }}">{{ icon('plus', 16) }} Add source</a>
+</div>
+<div class="card-x">
+  <div class="table-responsive">
+    <table class="table table-x">
+      <thead><tr><th>Source</th><th>Type</th><th>Default section</th><th>Status</th><th>Last fetched</th><th>Imported</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for s in sources %}
+        <tr class="{{ '' if s.enabled else 'opacity-75' }}">
+          <td class="title-cell"><span class="fw-semibold">{{ s.name }}</span>{% if not s.enabled %} <span class="pill">Disabled</span>{% endif %}
+            <div class="small text-muted-2 text-break">{{ s.url }}</div>
+            {% if s.notes %}<div class="small text-muted-2 fst-italic">{{ s.notes }}</div>{% endif %}
+            {% if s.last_error %}<div class="small text-danger log-msg">{{ s.last_error|truncate(180) }}</div>{% endif %}</td>
+          <td class="text-nowrap">{{ s.provider|upper if s.provider == 'rss' else s.provider|title ~ ' API' }}</td>
+          <td>{{ category_names.get(s.category, s.category) }}{% if s.auto_categorize and s.category in general_categories %}<div class="small text-muted-2">+ auto</div>{% endif %}</td>
+          <td>{{ status_pill(s.last_status) }}{% if s.failure_count > 1 %}<div class="small text-muted-2">{{ s.failure_count }} failures in a row</div>{% endif %}</td>
+          <td class="text-nowrap text-muted-2">{{ s.last_fetched_at|relative_time if s.last_fetched_at else 'Never' }}</td>
+          <td>{{ s.total_imported }}</td>
+          <td class="text-end">
+            <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+              {{ post_button(url_for('admin.source_toggle', source_id=s.id), 'Disable' if s.enabled else 'Enable', 'btn btn-xs ' ~ ('btn-ghost' if s.enabled else 'btn-brand')) }}
+              {{ post_button(url_for('admin.source_test', source_id=s.id), 'Test', loading='Testing…') }}
+              {{ post_button(url_for('admin.source_sync', source_id=s.id), 'Sync', loading='Syncing…') }}
+              <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.source_edit', source_id=s.id) }}">Edit</a>
+              <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.logs', source=s.id) }}">Logs</a>
+              {{ post_button(url_for('admin.source_delete', source_id=s.id), 'Delete', 'btn btn-outline-danger btn-xs', confirm='Delete this source? Stories it already imported are kept.') }}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted-2 py-5">No sources yet. Add an RSS feed to start collecting news.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

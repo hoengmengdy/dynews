@@ -1,0 +1,12 @@
+{% if breaking_news %}
+<div class="ticker" role="region" aria-label="Breaking news">
+  <div class="container-xl">
+    <span class="ticker-label">Breaking</span>
+    <div class="ticker-track">
+      <div class="ticker-items">
+        {% for copy in [0, 1] %}{% for b in breaking_news %}<a href="{{ url_for('main.article', slug=b.slug) }}" {% if copy %}aria-hidden="true" tabindex="-1"{% endif %}><time datetime="{{ b.published_at|iso_utc }}">{{ b.published_at|local_time('%H:%M') }}</time>{{ b.title }}</a>{% endfor %}{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

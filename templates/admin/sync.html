@@ -1,0 +1,66 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import field, status_pill, post_button with context %}
+{% from '_icons.html' import icon %}
+{% block admin_title %}Synchronization{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar">
+  <div><h1>Synchronization</h1><p>Automatic news collection runs in the Asia/Phnom_Penh time zone. Only one sync can run at a time across all workers.</p></div>
+  {{ post_button(url_for('admin.sync_run'), icon('refresh', 16) ~ ' Sync all sources now', 'btn btn-brand', loading='Syncing…') }}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Automatic updates</div><div class="kpi-value fs-4 mt-2">{% if running %}{{ status_pill('running') }}{% elif settings.auto_sync_enabled %}<span class="pill pill-ok">Every {{ settings.sync_interval_minutes }} min</span>{% else %}<span class="pill pill-warn">Paused</span>{% endif %}</div><div class="kpi-sub">{{ 'Scheduler active in this worker' if scheduler_active else 'Cron / on-request mode' }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Last successful sync</div><div class="kpi-value fs-5 mt-2">{{ status.last_success_at|local_time('%b %d, %H:%M') if status and status.last_success_at else 'Never' }}</div><div class="kpi-sub">{{ status.last_success_at|relative_time if status and status.last_success_at else '' }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Last attempt</div><div class="kpi-value fs-5 mt-2">{{ status.last_attempt_at|local_time('%b %d, %H:%M') if status and status.last_attempt_at else 'Never' }}</div><div class="kpi-sub">{{ status.last_status if status else 'Never run' }} · {{ status.last_found or 0 }} found · {{ status.last_added or 0 }} new · {{ status.last_duplicates or 0 }} duplicates · {{ status.last_failed or 0 }} failed</div></div></div>
+  <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Next run (approx.)</div><div class="kpi-value fs-5 mt-2">{% if next_run and settings.auto_sync_enabled %}{{ next_run|local_time('%H:%M') }}{% else %}—{% endif %}</div><div class="kpi-sub">{{ 'Failed runs retry after 2 minutes' }}</div></div></div>
+</div>
+
+{% if status and status.last_error %}<div class="alert alert-warning"><strong>Last sync errors</strong><div class="log-msg mt-1">{{ status.last_error }}</div></div>{% endif %}
+
+<div class="row g-4">
+  <div class="col-12 col-xl-4">
+    <form class="card-x" method="post" novalidate>
+      <div class="card-x-head"><h2>Settings</h2></div>
+      <div class="card-x-body">
+        {{ form.hidden_tag() }}
+        {{ field(form.auto_sync_enabled) }}
+        {{ field(form.sync_interval_minutes, min=5, max=120) }}
+        <p class="form-text mt-n2 mb-3">Recommended: 5–15 minutes.</p>
+        {{ field(form.image_lookup_enabled) }}
+        {{ form.submit(class='btn btn-brand w-100') }}
+      </div>
+    </form>
+    <div class="card-x card-x-body mt-4 small text-muted-2">
+      <p class="fw-semibold text-body mb-2">How updates run</p>
+      <ul class="ps-3 mb-0">
+        <li class="mb-1"><strong>Long-running servers</strong> (local, Render, VPS): a background scheduler checks every minute.</li>
+        <li class="mb-1"><strong>Serverless / external cron</strong>: call <code>{{ url_for('api.cron_sync', _external=True) }}</code> with <code>Authorization: Bearer $CRON_SECRET</code>. {% if cron_configured %}<span class="pill pill-ok">Configured</span>{% else %}<span class="pill">CRON_SECRET not set</span>{% endif %}</li>
+        <li>Duplicate jobs are prevented with a database lock shared by every worker.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="col-12 col-xl-8">
+    <div class="card-x">
+      <div class="card-x-head"><h2>History</h2><span class="small text-muted-2">{{ pagination.total }} runs (kept {{ config.LOG_RETENTION_DAYS }} days)</span></div>
+      <div class="table-responsive">
+        <table class="table table-x">
+          <thead><tr><th>Started</th><th>Trigger</th><th>Status</th><th>Sources</th><th>Found</th><th>New</th><th>Dupes</th><th>Duration</th></tr></thead>
+          <tbody>
+            {% for r in pagination.items %}
+            <tr>
+              <td class="text-nowrap"><a class="fw-semibold" href="{{ url_for('admin.sync_detail', run_id=r.id) }}">{{ r.started_at|local_time('%b %d, %H:%M:%S') }}</a></td>
+              <td>{{ r.trigger }}</td>
+              <td>{{ status_pill(r.status) }}</td>
+              <td>{{ r.sources_total }}{% if r.sources_failed %} <span class="text-danger small">({{ r.sources_failed }} failed)</span>{% endif %}</td>
+              <td>{{ r.found }}</td><td class="fw-semibold">{{ r.added }}</td><td>{{ r.duplicates }}</td>
+              <td class="text-muted-2">{{ r.duration_seconds ~ ' s' if r.duration_seconds is not none else '—' }}</td>
+            </tr>
+            {% else %}<tr><td colspan="8" class="text-center text-muted-2 py-5">No synchronization has run yet.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% include '_pagination.html' %}
+  </div>
+</div>
+{% endblock %}

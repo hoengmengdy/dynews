@@ -1,0 +1,24 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import status_pill with context %}
+{% block admin_title %}Logs{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar"><div><h1>System logs</h1><p>Fetching activity and errors for every synchronization (kept {{ config.LOG_RETENTION_DAYS }} days).</p></div></div>
+<form class="card-x card-x-body mb-3 d-flex flex-wrap gap-2 align-items-end" method="get">
+  <div><label class="form-label small fw-semibold" for="l-level">Level</label><select id="l-level" class="form-select form-select-sm" name="level" data-autosubmit>{% for v, l in [('', 'All'), ('info', 'Info'), ('warning', 'Warnings'), ('error', 'Errors')] %}<option value="{{ v }}" {{ 'selected' if level == v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label class="form-label small fw-semibold" for="l-src">Source</label><select id="l-src" class="form-select form-select-sm" name="source" data-autosubmit><option value="">All sources</option>{% for s in sources %}<option value="{{ s.id }}" {{ 'selected' if source_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
+  <noscript><button class="btn btn-sm btn-ghost" type="submit">Filter</button></noscript>
+</form>
+<div class="card-x">
+  <div class="table-responsive">
+    <table class="table table-x">
+      <thead><tr><th>Time</th><th>Level</th><th>Source</th><th>Message</th><th>Run</th></tr></thead>
+      <tbody>
+        {% for log in pagination.items %}
+        <tr><td class="text-nowrap text-muted-2">{{ log.created_at|local_time('%b %d, %H:%M:%S') }}</td><td>{{ status_pill(log.level) }}</td><td class="text-nowrap">{{ log.source_name or 'System' }}</td><td class="log-msg">{{ log.message }}</td><td>{% if log.run_id %}<a href="{{ url_for('admin.sync_detail', run_id=log.run_id) }}">#{{ log.run_id }}</a>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-center text-muted-2 py-5">No log entries.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include '_pagination.html' %}
+{% endblock %}

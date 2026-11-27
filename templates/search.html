@@ -1,13 +1,50 @@
 {% extends 'base.html' %}
-{% from '_cards.html' import cards %}
+{% from '_cards.html' import grid, empty with context %}
 {% from '_ads.html' import banner_468, native %}
-{% block title %}Search | Dy News{% endblock %}
+{% from '_icons.html' import icon %}
+{% block title %}{% if q %}“{{ q }}” — Search{% else %}Search{% endif %} | {{ site_name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex, follow">{% endblock %}
 {% block content %}
-<section class="container py-5">
-  <div class="section-kicker">Find a story</div><h1 class="page-title">{% if q %}Results for “{{ q }}”{% else %}Search the news{% endif %}</h1>
-  <div class="site-ad site-ad-inline"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
-  {{ cards(pagination.items) }}
-  {% include '_pagination.html' %}
+<section class="container-xl">
+  <header class="page-header">
+    <span class="kicker">Search</span>
+    <h1 class="page-title">{% if q %}Results for “{{ q }}”{% else %}Search the news{% endif %}</h1>
+    <form class="mt-3" action="{{ url_for('main.search') }}" role="search">
+      <div class="search-hero">
+        <label class="visually-hidden" for="search-q">Keywords</label>
+        <input id="search-q" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Try “election”, “climate”, “markets”…" maxlength="200" {% if not q %}autofocus{% endif %}>
+        <button class="btn btn-brand" type="submit">{{ icon('search', 18) }}<span class="d-none d-sm-inline ms-1">Search</span></button>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <label class="visually-hidden" for="search-cat">Section</label>
+        <select id="search-cat" name="category" class="form-select form-select-sm w-auto" data-autosubmit>
+          <option value="">All sections</option>
+          {% for c in all_categories if c.count %}<option value="{{ c.slug }}" {{ 'selected' if selected_category == c.slug }}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <label class="visually-hidden" for="search-src">Publisher</label>
+        <select id="search-src" name="source" class="form-select form-select-sm w-auto" data-autosubmit>
+          <option value="">All publishers</option>
+          {% for p in publishers %}<option value="{{ p.name }}" {{ 'selected' if selected_source == p.name }}>{{ p.name }}</option>{% endfor %}
+        </select>
+        {% if has_query %}<a class="btn btn-sm btn-ghost" href="{{ url_for('main.search') }}">Clear</a>{% endif %}
+      </div>
+    </form>
+  </header>
+
+  {% if has_query %}
+    <p class="text-muted-2 small" data-highlight="{{ q }}">{{ pagination.total }} result{{ '' if pagination.total == 1 else 's' }}</p>
+    {% if pagination.items %}
+      <div data-highlight-scope="{{ q }}">{{ grid(pagination.items) }}</div>
+      {% include '_pagination.html' %}
+    {% else %}
+      {% call empty('No matching stories', 'Try fewer or different keywords, or remove the section and publisher filters.', 'search') %}{% endcall %}
+    {% endif %}
+  {% else %}
+    {% call empty('What are you looking for?', 'Search headlines and summaries from every section and publisher.', 'search') %}
+      <div class="chips justify-content-center mt-2">{% for c in nav_categories[:8] %}<a class="chip" href="{{ url_for('main.category', category=c.slug) }}">{{ c.name }}</a>{% endfor %}</div>
+    {% endcall %}
+  {% endif %}
+
   <div class="site-ad site-ad-native"><span class="ad-label">Sponsored</span>{{ native() }}</div>
 </section>
 {% endblock %}

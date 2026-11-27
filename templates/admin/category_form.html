@@ -1,0 +1,30 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import field with context %}
+{% block admin_title %}Edit category{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar"><div><h1>Edit “{{ category.name }}”</h1><p>{{ count }} stor{{ 'y' if count == 1 else 'ies' }} in this section.</p></div><a class="btn btn-ghost" href="{{ url_for('admin.categories') }}">Back</a></div>
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <form class="card-x card-x-body" method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.name) }}
+      {{ field(form.slug) }}
+      <p class="form-text mt-n2 mb-3">Changing the slug changes the section URL and moves its stories and sources automatically.</p>
+      {{ field(form.description) }}
+      {{ field(form.sort_order) }}
+      {{ field(form.show_in_nav) }}
+      {{ field(form.show_on_home) }}
+      {{ form.submit(class='btn btn-brand') }}
+    </form>
+  </div>
+  <div class="col-12 col-lg-5">
+    <form class="card-x card-x-body" method="post" action="{{ url_for('admin.category_delete', category_id=category.id) }}" data-confirm="Delete this category and move its stories?">
+      <h2 class="h6 fw-bold">Delete category</h2>
+      <p class="small text-muted-2">Stories and sources in this section are moved to the category you choose. Nothing is lost.</p>
+      {{ delete_form.hidden_tag() }}
+      {{ field(delete_form.move_to, cls='form-select') }}
+      {{ delete_form.submit(class='btn btn-outline-danger') }}
+    </form>
+  </div>
+</div>
+{% endblock %}

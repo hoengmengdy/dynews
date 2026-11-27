@@ -2,95 +2,255 @@
   'use strict';
 
   const root = document.documentElement;
-  const themeButton = document.getElementById('themeToggle');
-  const savedTheme = localStorage.getItem('ktn-theme');
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+  const $$ = (sel, scope = document) => Array.from(scope.querySelectorAll(sel));
+  const store = {
+    get(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ } },
+  };
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  if (savedTheme) root.dataset.bsTheme = savedTheme;
-  themeButton?.addEventListener('click', () => {
-    const nextTheme = root.dataset.bsTheme === 'dark' ? 'light' : 'dark';
-    root.dataset.bsTheme = nextTheme;
-    localStorage.setItem('ktn-theme', nextTheme);
+  /* ------------------------------------------------------------ toast */
+  const toast = (message) => {
+    const stack = $('#toastStack');
+    if (!stack) return;
+    const el = document.createElement('div');
+    el.className = 'toast-msg';
+    el.textContent = message;
+    stack.appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 350); }, 2400);
+  };
+
+  /* ------------------------------------------------------------ theme */
+  $('#themeToggle')?.addEventListener('click', () => {
+    const next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-bs-theme', next);
+    try { localStorage.setItem('ktn-theme', next); } catch { /* ignore */ }
   });
 
-  const hasAdCode = (container) => Boolean(
-    container?.querySelector('script, iframe, ins, img, video, object, embed') ||
-    container?.textContent.trim()
-  );
-
-  const overlay = document.getElementById('clickAdOverlay');
-  const closeButton = document.getElementById('clickAdClose');
-  const adContent = overlay?.querySelector('.click-ad-content');
-  const clickAdEnabled = overlay?.dataset.adEnabled === 'true' && hasAdCode(adContent);
-  let pendingNavigation = null;
-  let previouslyFocused = null;
-
-  const finishPendingNavigation = () => {
-    if (!pendingNavigation) return;
-    const { href, target } = pendingNavigation;
-    pendingNavigation = null;
-    if (target === '_blank') window.open(href, '_blank', 'noopener');
-    else window.location.assign(href);
-  };
-
-  const closeClickAd = () => {
-    if (!overlay || overlay.hidden) return;
-    overlay.classList.remove('is-visible');
-    overlay.setAttribute('aria-hidden', 'true');
-    overlay.hidden = true;
-    document.body.classList.remove('click-ad-open');
-    previouslyFocused?.focus?.();
-    finishPendingNavigation();
-  };
-
-  const showClickAd = () => {
-    if (!overlay || !closeButton) return;
-    sessionStorage.setItem('dyNewsClickAdShown', '1');
-    previouslyFocused = document.activeElement;
-    overlay.hidden = false;
-    overlay.setAttribute('aria-hidden', 'false');
-    requestAnimationFrame(() => overlay.classList.add('is-visible'));
-    document.body.classList.add('click-ad-open');
-    closeButton.focus();
-  };
-
-  const firstMeaningfulClick = (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.target.closest('#clickAdOverlay, .ad-placement')) return;
-
-    const link = event.target.closest('a[href]');
-    if (link && !link.href.startsWith('javascript:') && !link.hasAttribute('download')) {
-      event.preventDefault();
-      pendingNavigation = { href: link.href, target: link.target };
+  /* ------------------------------------------------------------ image fallback (error events don't bubble; use capture) */
+  document.addEventListener('error', (event) => {
+    const img = event.target;
+    if (img instanceof HTMLImageElement && img.dataset.fallback && img.src.indexOf(img.dataset.fallback) === -1) {
+      img.src = img.dataset.fallback;
     }
+  }, true);
 
-    document.removeEventListener('click', firstMeaningfulClick, true);
-    showClickAd();
+  /* ------------------------------------------------------------ relative times */
+  const relative = (iso) => {
+    const then = new Date(iso);
+    if (Number.isNaN(then.getTime())) return '';
+    const seconds = Math.max(0, (Date.now() - then.getTime()) / 1000);
+    if (seconds < 60) return 'Just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+    return then.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Phnom_Penh' });
+  };
+  const refreshTimes = () => $$('time[data-relative]').forEach((t) => { const text = relative(t.getAttribute('datetime')); if (text) t.textContent = text; });
+  setInterval(refreshTimes, 60000);
+
+  /* ------------------------------------------------------------ bookmarks */
+  const BOOKMARK_KEY = 'dynews-bookmarks';
+  const getBookmarks = () => (store.get(BOOKMARK_KEY, []) || []).filter((id) => Number.isInteger(id));
+  const setBookmarks = (ids) => { store.set(BOOKMARK_KEY, ids.slice(0, 200)); syncBookmarkUi(); };
+  const syncBookmarkUi = () => {
+    const ids = new Set(getBookmarks());
+    $$('[data-bookmark]').forEach((btn) => {
+      const saved = ids.has(Number(btn.dataset.bookmark));
+      btn.setAttribute('aria-pressed', String(saved));
+      btn.title = saved ? 'Remove from saved' : 'Save';
+    });
+    $$('[data-bookmark-count]').forEach((el) => { el.textContent = ids.size ? String(ids.size) : ''; el.dataset.count = String(ids.size); });
+  };
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-bookmark]');
+    if (!btn) return;
+    event.preventDefault();
+    const id = Number(btn.dataset.bookmark);
+    const ids = getBookmarks();
+    const index = ids.indexOf(id);
+    if (index >= 0) { ids.splice(index, 1); toast('Removed from saved stories'); } else { ids.unshift(id); toast('Saved for later'); }
+    btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+    setBookmarks(ids);
+    if (btn.closest('#bookmarkList') && index >= 0) btn.closest('.col-12')?.remove();
+    if (btn.closest('#bookmarkList') && !getBookmarks().length) renderBookmarks();
+  });
+  window.addEventListener('storage', (e) => { if (e.key === BOOKMARK_KEY) syncBookmarkUi(); });
+  syncBookmarkUi();
+
+  /* ------------------------------------------------------------ cards rendered from the API */
+  const cardHtml = (a, cfg) => {
+    const href = cfg.articleBase.replace('__slug__', encodeURIComponent(a.slug));
+    const catHref = cfg.categoryBase.replace('__cat__', encodeURIComponent(a.category_slug));
+    return `<div class="col-12 col-sm-6 col-lg-4"><article class="story story--card">
+      <a class="story-media" href="${href}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(a.image_url || cfg.fallback)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback="${escapeHtml(cfg.fallback)}"></a>
+      <div class="story-body"><a class="kicker" href="${catHref}">${escapeHtml(a.category)}</a>
+      <h3 class="story-title"><a href="${href}">${escapeHtml(a.title)}</a></h3>
+      ${a.description ? `<p class="story-dek">${escapeHtml(a.description)}</p>` : ''}
+      <div class="story-meta"><strong>${escapeHtml(a.source)}</strong><span class="sep"></span><time datetime="${escapeHtml(a.published_at)}" data-relative>${escapeHtml(relative(a.published_at))}</time>
+      <button type="button" class="bookmark-btn" data-bookmark="${Number(a.id)}" aria-pressed="true" aria-label="Remove from saved stories"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button></div>
+      </div></article></div>`;
   };
 
-  if (clickAdEnabled && !sessionStorage.getItem('dyNewsClickAdShown')) {
-    document.addEventListener('click', firstMeaningfulClick, true);
-    closeButton?.addEventListener('click', closeClickAd);
-    overlay?.addEventListener('click', (event) => {
-      if (event.target === overlay) closeClickAd();
+  const bookmarkList = $('#bookmarkList');
+  async function renderBookmarks() {
+    if (!bookmarkList) return;
+    const cfg = bookmarkList.dataset;
+    const ids = getBookmarks();
+    const clearBtn = $('[data-clear-bookmarks]');
+    if (clearBtn) clearBtn.hidden = ids.length === 0;
+    if (!ids.length) { bookmarkList.replaceChildren($('#bookmarkEmpty').content.cloneNode(true)); return; }
+    try {
+      const response = await fetch(`${cfg.endpoint}?ids=${ids.join(',')}`, { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      const found = new Set(data.items.map((a) => a.id));
+      if (found.size !== ids.length) store.set(BOOKMARK_KEY, ids.filter((id) => found.has(id)));
+      if (!data.items.length) { bookmarkList.replaceChildren($('#bookmarkEmpty').content.cloneNode(true)); syncBookmarkUi(); return; }
+      bookmarkList.innerHTML = `<div class="row g-4">${data.items.map((a) => cardHtml(a, cfg)).join('')}</div>`;
+      syncBookmarkUi();
+    } catch (err) {
+      bookmarkList.replaceChildren($('#bookmarkError').content.cloneNode(true));
+      $('[data-retry]', bookmarkList)?.addEventListener('click', renderBookmarks);
+    }
+  }
+  $('[data-clear-bookmarks]')?.addEventListener('click', () => {
+    if (!confirm('Remove all saved stories?')) return;
+    setBookmarks([]);
+    renderBookmarks();
+  });
+  renderBookmarks();
+
+  /* ------------------------------------------------------------ live latest panel */
+  const live = $('[data-live-latest]');
+  if (live) {
+    const timeline = $('[data-timeline]', live);
+    const button = $('[data-new-stories]', live);
+    let pending = [];
+    const known = () => new Set($$('li[data-id]', timeline).map((li) => Number(li.dataset.id)));
+    const articleUrl = (a) => a.article_url;
+    const poll = async () => {
+      if (document.hidden) return;
+      try {
+        const response = await fetch(live.dataset.endpoint, { headers: { Accept: 'application/json' } });
+        if (!response.ok) return;
+        const data = await response.json();
+        const ids = known();
+        pending = data.items.filter((a) => !ids.has(a.id));
+        if (pending.length) {
+          button.textContent = `${pending.length} new stor${pending.length === 1 ? 'y' : 'ies'} — show`;
+          button.classList.add('show');
+        }
+      } catch { /* offline: try again next interval */ }
+    };
+    button?.addEventListener('click', () => {
+      pending.slice().reverse().forEach((a) => {
+        const li = document.createElement('li');
+        li.dataset.id = a.id;
+        li.className = 'is-new';
+        li.innerHTML = `<time datetime="${escapeHtml(a.published_at)}" data-relative>${escapeHtml(relative(a.published_at))}</time><a href="${escapeHtml(articleUrl(a))}">${escapeHtml(a.title)}</a><span class="src">${escapeHtml(a.source)} · ${escapeHtml(a.category)}</span>`;
+        timeline.prepend(li);
+      });
+      $$('li', timeline).slice(8).forEach((li) => li.remove());
+      pending = [];
+      button.classList.remove('show');
     });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !overlay.hidden) closeClickAd();
-    });
-  } else if (overlay) {
-    overlay.hidden = true;
+    setInterval(poll, 120000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   }
 
-  const bottomAd = document.getElementById('bottomAd');
-  const bottomAdContent = bottomAd?.querySelector('.bottom-ad-content');
-  const bottomAdEnabled = bottomAd?.dataset.adEnabled === 'true' && hasAdCode(bottomAdContent);
-
-  if (bottomAdEnabled) {
-    bottomAd.hidden = false;
-    bottomAd.setAttribute('aria-hidden', 'false');
-    document.getElementById('bottomAdClose')?.addEventListener('click', () => {
-      bottomAd.hidden = true;
-      bottomAd.setAttribute('aria-hidden', 'true');
+  /* ------------------------------------------------------------ share */
+  const share = $('[data-share]');
+  if (share) {
+    const { title, url } = share.dataset;
+    const copy = async () => {
+      try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { prompt('Copy this link:', url); }
+    };
+    const nativeBtn = $('[data-share-native]', share);
+    if (!navigator.share) nativeBtn?.remove();
+    nativeBtn?.addEventListener('click', async () => {
+      try { await navigator.share({ title, url }); } catch (err) { if (err?.name !== 'AbortError') copy(); }
     });
-  } else if (bottomAd) {
-    bottomAd.hidden = true;
+    $('[data-copy-link]', share)?.addEventListener('click', copy);
+  }
+
+  /* ------------------------------------------------------------ article view beacon */
+  const viewUrl = document.body.dataset.viewUrl;
+  const articleId = document.body.dataset.articleId;
+  if (viewUrl && articleId) {
+    const key = `dynews-viewed-${articleId}`;
+    let seen = false;
+    try { seen = sessionStorage.getItem(key) === '1'; sessionStorage.setItem(key, '1'); } catch { /* ignore */ }
+    if (!seen) {
+      setTimeout(() => {
+        if (navigator.sendBeacon) navigator.sendBeacon(viewUrl);
+        else fetch(viewUrl, { method: 'POST', keepalive: true }).catch(() => {});
+      }, 2500);
+    }
+  }
+
+  /* ------------------------------------------------------------ search helpers */
+  $$('[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form?.submit()));
+  const scope = $('[data-highlight-scope]');
+  const term = scope?.dataset.highlightScope?.trim();
+  if (scope && term && term.length > 1) {
+    const words = term.split(/\s+/).filter((w) => w.length > 1).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (words.length) {
+      const re = new RegExp(`(${words.join('|')})`, 'gi');
+      $$('.story-title a, .story-dek', scope).forEach((el) => {
+        el.innerHTML = escapeHtml(el.textContent).replace(re, '<mark>$1</mark>');
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------ last update indicator */
+  const updated = $('#lastUpdated');
+  if (updated?.dataset.statusUrl) {
+    fetch(updated.dataset.statusUrl, { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data?.last_success_at) updated.innerHTML = `<span class="dot"></span>Updated ${escapeHtml(relative(data.last_success_at).toLowerCase())}`; })
+      .catch(() => {});
+  }
+
+  /* ------------------------------------------------------------ header shadow, back-to-top, reveal */
+  const header = $('#siteHeader');
+  const toTop = $('#backToTop');
+  const onScroll = () => {
+    header?.classList.toggle('is-scrolled', window.scrollY > 8);
+    toTop?.classList.toggle('show', window.scrollY > 900);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  toTop?.addEventListener('click', () => window.scrollTo({ top: 0 }));
+
+  const revealItems = $$('.reveal');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (entry.isIntersecting) { entry.target.classList.add('in'); io.unobserve(entry.target); }
+    }), { rootMargin: '0px 0px -40px 0px' });
+    revealItems.forEach((el) => io.observe(el));
+  } else {
+    revealItems.forEach((el) => el.classList.add('in'));
+  }
+
+  /* ------------------------------------------------------------ admin helpers */
+  $$('[data-confirm]').forEach((form) => form.addEventListener('submit', (e) => { if (!confirm(form.dataset.confirm)) e.preventDefault(); }));
+  $$('[data-loading]').forEach((form) => form.addEventListener('submit', () => {
+    const btn = form.querySelector('button[type=submit], button:not([type])');
+    if (btn) { btn.disabled = true; btn.dataset.label = btn.innerHTML; btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>${escapeHtml(form.dataset.loading)}`; }
+  }));
+  $('[data-sidebar-toggle]')?.addEventListener('click', () => $('.admin-sidebar')?.classList.toggle('open'));
+  const slugSource = $('[data-slug-source]');
+  const slugTarget = $('[data-slug-target]');
+  if (slugSource && slugTarget && !slugTarget.value) {
+    slugSource.addEventListener('input', () => {
+      if (slugTarget.dataset.touched) return;
+      slugTarget.value = slugSource.value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+    });
+    slugTarget.addEventListener('input', () => { slugTarget.dataset.touched = '1'; });
   }
 })();

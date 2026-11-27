@@ -1,0 +1,45 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import field with context %}
+{% block admin_title %}Categories{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar"><div><h1>Categories</h1><p>Sections shown in navigation and on the homepage. Imported stories are auto-assigned to these.</p></div></div>
+<div class="row g-4">
+  <div class="col-12 col-xl-8">
+    <div class="card-x">
+      <div class="table-responsive">
+        <table class="table table-x">
+          <thead><tr><th>Order</th><th>Name</th><th>Slug</th><th>Stories</th><th>Navigation</th><th>Homepage</th><th></th></tr></thead>
+          <tbody>
+            {% for c in categories %}
+            <tr>
+              <td class="text-muted-2">{{ c.sort_order }}</td>
+              <td class="fw-semibold">{{ c.name }}<div class="small text-muted-2 fw-normal">{{ c.description or '' }}</div></td>
+              <td><code>{{ c.slug }}</code></td>
+              <td><a href="{{ url_for('admin.articles', category=c.slug) }}">{{ counts.get(c.slug, 0) }}</a></td>
+              <td>{{ '<span class="pill pill-ok">Shown</span>'|safe if c.show_in_nav else '<span class="pill">Hidden</span>'|safe }}</td>
+              <td>{{ '<span class="pill pill-ok">Shown</span>'|safe if c.show_on_home else '<span class="pill">Hidden</span>'|safe }}</td>
+              <td class="text-end text-nowrap"><a class="btn btn-ghost btn-xs" href="{{ url_for('admin.category_edit', category_id=c.id) }}">Edit</a> <a class="btn btn-ghost btn-xs" href="{{ url_for('main.category', category=c.slug) }}" target="_blank" rel="noopener">View ↗</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-4">
+    <div class="card-x">
+      <div class="card-x-head"><h2>Add category</h2></div>
+      <form class="card-x-body" method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.name, **{'data-slug-source': ''}) }}
+        {{ field(form.slug, placeholder='auto from name', **{'data-slug-target': ''}) }}
+        {{ field(form.description) }}
+        {{ field(form.sort_order) }}
+        {{ field(form.show_in_nav) }}
+        {{ field(form.show_on_home) }}
+        {{ form.submit(class='btn btn-brand w-100') }}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import field, post_button with context %}
+{% block admin_title %}{{ 'Edit story' if article else 'New story' }}{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar">
+  <div><h1>{{ 'Edit story' if article else 'New story' }}</h1>
+    <p>{% if article %}{{ {'rss': 'Imported from an RSS feed', 'api': 'Imported from a news API', 'manual': 'Written by your newsroom'}.get(article.origin) }} · added {{ article.created_at|local_time }}{% else %}Publish your own reporting. Do not paste copyrighted articles from other publishers.{% endif %}</p></div>
+  <div class="d-flex gap-2">
+    {% if article %}<a class="btn btn-ghost" href="{{ url_for('main.article', slug=article.slug) }}" target="_blank" rel="noopener">View ↗</a>{% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('admin.articles') }}">Cancel</a>
+  </div>
+</div>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="row g-4">
+    <div class="col-12 col-xl-8">
+      <div class="card-x card-x-body">
+        {{ field(form.title) }}
+        {{ field(form.description, rows=3) }}
+        {% if not article or article.is_manual %}{{ field(form.content, rows=14) }}{% else %}{{ form.content(style='display:none') }}
+        <p class="small text-muted-2">Imported stories only show the publisher's summary and link to the original article. Full text is never copied.</p>{% endif %}
+        {{ field(form.image_url, placeholder='https://…') }}
+      </div>
+    </div>
+    <div class="col-12 col-xl-4">
+      <div class="card-x card-x-body">
+        {{ field(form.category, cls='form-select') }}
+        {{ field(form.source) }}
+        {{ field(form.source_url, placeholder='https://…') }}
+        {{ field(form.author) }}
+        {{ field(form.published_at) }}
+        {{ field(form.is_published) }}
+        {{ field(form.is_featured) }}
+        {{ field(form.is_breaking) }}
+        {{ form.submit(class='btn btn-brand w-100') }}
+      </div>
+    </div>
+  </div>
+</form>
+{% if article %}
+<div class="mt-4">{{ post_button(url_for('admin.article_delete', article_id=article.id), 'Delete this story', 'btn btn-outline-danger btn-sm', confirm='Delete this story permanently?') }}</div>
+{% endif %}
+{% endblock %}

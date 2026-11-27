@@ -1,22 +1,110 @@
 {% extends 'base.html' %}
-{% from '_ads.html' import banner_468, native %}
-{% block title %}{{ article.title }} | Dy News{% endblock %}
-{% block description %}{{ article.description|striptags|truncate(155) }}{% endblock %}
+{% from '_cards.html' import card, compact, bookmark_button with context %}
+{% from '_ads.html' import banner_468, native, rectangle %}
+{% from '_icons.html' import icon %}
+{% set canonical_url = url_for('main.article', slug=article.slug, _external=True) %}
+{% block title %}{{ article.title }} | {{ site_name }}{% endblock %}
+{% block description %}{{ (article.description or article.title)|striptags|truncate(155) }}{% endblock %}
+{% block canonical %}{{ canonical_url }}{% endblock %}
+{% block og_type %}article{% endblock %}
 {% block social %}
   {% if article.image_url %}<meta property="og:image" content="{{ article.image_url }}"><meta name="twitter:image" content="{{ article.image_url }}">{% endif %}
-  <script type="application/ld+json">{{ {"@context":"https://schema.org","@type":"NewsArticle","headline":article.title,"datePublished":article.published_at.isoformat(),"publisher":{"@type":"Organization","name":"NBC News"},"url":article.source_url}|tojson }}</script>
+  <meta property="article:published_time" content="{{ article.published_at|iso_utc }}">
+  <meta property="article:modified_time" content="{{ article.updated_at|iso_utc }}">
+  <meta property="article:section" content="{{ article.category_name }}">
+  {% if not article.is_published %}<meta name="robots" content="noindex">{% endif %}
+  {% set ld = {"@context": "https://schema.org", "@type": "NewsArticle", "headline": article.title[:110],
+      "description": article.description or "", "datePublished": article.published_at|iso_utc, "dateModified": article.updated_at|iso_utc,
+      "mainEntityOfPage": canonical_url, "articleSection": article.category_name,
+      "publisher": {"@type": "Organization", "name": article.source},
+      "author": {"@type": "Person" if article.author else "Organization", "name": article.author or article.source}} %}
+  {% if article.image_url %}{% set _ = ld.update({"image": [article.image_url]}) %}{% endif %}
+  {% if article.has_external_link %}{% set _ = ld.update({"isBasedOn": article.source_url}) %}{% endif %}
+  <script type="application/ld+json">{{ ld|tojson }}</script>
+  <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "Home", "item": url_for('main.index', _external=True)},
+      {"@type": "ListItem", "position": 2, "name": article.category_name, "item": url_for('main.category', category=article.category, _external=True)},
+      {"@type": "ListItem", "position": 3, "name": article.title[:110]}]}|tojson }}</script>
 {% endblock %}
+{% block body_attrs %}data-article-id="{{ article.id }}" data-view-url="{{ url_for('api.record_view', article_id=article.id) }}"{% endblock %}
+
 {% block content %}
-<article class="article-page container py-5">
-  <div class="article-inner">
-    <a class="category" href="{{ url_for('main.category', category=article.category) }}">{{ article.category }}</a>
-    <h1>{{ article.title }}</h1>
-    <div class="article-meta">{{ article.published_at.strftime('%B %d, %Y') }} · Source: <strong>NBC News</strong></div>
-    {% if article.image_url %}<img class="article-image" src="{{ article.image_url }}" alt="Image accompanying {{ article.title }}" referrerpolicy="no-referrer">{% endif %}
-    <div class="site-ad site-ad-inline article-ad"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
-    <p class="article-summary">{{ article.description or 'No summary was provided in the RSS feed.' }}</p>
-    <aside class="original-box"><p>This page contains a short excerpt provided by the NBC News RSS feed. Read the full story at the source.</p><a class="btn btn-brand" href="{{ article.source_url }}" target="_blank" rel="noopener noreferrer">Read the full story on NBC News ↗</a></aside>
-    <div class="site-ad site-ad-native"><span class="ad-label">Sponsored</span>{{ native() }}</div>
+<div class="container-xl pt-4">
+  <div class="row g-4 g-lg-5">
+    <article class="col-12 col-lg-8">
+      <div class="article-shell">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb"><a href="{{ url_for('main.index') }}">Home</a> / <a href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a></nav>
+        {% if not article.is_published %}<div class="alert alert-warning py-2">Draft — only visible to administrators.</div>{% endif %}
+        <div class="d-flex align-items-center gap-2">
+          <a class="kicker" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
+          {% if article.is_breaking %}<span class="badge-live">Breaking</span>{% endif %}
+        </div>
+        <h1 class="article-title">{{ article.title }}</h1>
+        {% if article.description and not article.is_manual %}<p class="article-dek">{{ article.description }}</p>{% endif %}
+
+        <div class="article-meta">
+          <div>
+            {% if article.author %}By <strong>{{ article.author }}</strong> · {% endif %}<strong><a href="{{ url_for('main.source', name=article.source) }}">{{ article.source }}</a></strong><br>
+            <time datetime="{{ article.published_at|iso_utc }}">{{ article.published_at|local_time }}</time>
+          </div>
+          <div class="share-bar" data-share data-title="{{ article.title }}" data-url="{{ canonical_url }}">
+            <button type="button" class="icon-btn" data-share-native aria-label="Share" title="Share">{{ icon('share', 17) }}</button>
+            <a class="icon-btn" target="_blank" rel="noopener noreferrer" aria-label="Share on X" title="Share on X" href="https://twitter.com/intent/tweet?text={{ article.title|urlencode }}&url={{ canonical_url|urlencode }}">{{ icon('x', 15) }}</a>
+            <a class="icon-btn" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook" title="Share on Facebook" href="https://www.facebook.com/sharer/sharer.php?u={{ canonical_url|urlencode }}">{{ icon('facebook', 16) }}</a>
+            <a class="icon-btn" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn" title="Share on LinkedIn" href="https://www.linkedin.com/sharing/share-offsite/?url={{ canonical_url|urlencode }}">{{ icon('linkedin', 16) }}</a>
+            <a class="icon-btn" target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp" title="Share on WhatsApp" href="https://wa.me/?text={{ (article.title ~ ' ' ~ canonical_url)|urlencode }}">{{ icon('whatsapp', 16) }}</a>
+            <a class="icon-btn" target="_blank" rel="noopener noreferrer" aria-label="Share on Telegram" title="Share on Telegram" href="https://t.me/share/url?url={{ canonical_url|urlencode }}&text={{ article.title|urlencode }}">{{ icon('telegram', 16) }}</a>
+            <button type="button" class="icon-btn" data-copy-link aria-label="Copy link" title="Copy link">{{ icon('link', 16) }}</button>
+            {{ bookmark_button(article) }}
+          </div>
+        </div>
+
+        {% if article.image_url %}
+        <figure class="article-figure">
+          <img src="{{ article.image_url }}" alt="Image for: {{ article.title }}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-fallback="{{ url_for('static', filename='images/fallback-news.svg') }}">
+          <figcaption>Image: {{ article.source }}</figcaption>
+        </figure>
+        {% endif %}
+
+        <div class="site-ad site-ad-inline"><span class="ad-label">Advertisement</span>{{ banner_468() }}</div>
+
+        {% if article.is_manual %}
+          <div class="article-body">
+            {% if article.description %}<p class="article-dek">{{ article.description }}</p>{% endif %}
+            {% for p in article.content|paragraphs %}<p>{{ p }}</p>{% endfor %}
+          </div>
+          {% if article.has_external_link %}
+          <aside class="source-box"><p>Reference: {{ article.source }}</p><a class="btn btn-ghost" href="{{ article.source_url }}" target="_blank" rel="noopener noreferrer">View source {{ icon('external', 15) }}</a></aside>
+          {% endif %}
+        {% else %}
+          <aside class="source-box">
+            <p>This is a short summary provided by <strong>{{ article.source }}</strong> through its public feed. The full story, including all reporting, is available from the publisher.</p>
+            <a class="btn btn-brand" href="{{ article.source_url }}" target="_blank" rel="noopener noreferrer">Read the full story on {{ article.source }} {{ icon('external', 15) }}</a>
+          </aside>
+        {% endif %}
+
+        <div class="site-ad site-ad-native"><span class="ad-label">Sponsored</span>{{ native() }}</div>
+      </div>
+    </article>
+
+    <aside class="col-12 col-lg-4" aria-label="More news">
+      <div class="sticky-col d-grid gap-4">
+        {% if latest %}
+        <section class="panel">
+          <div class="section-head" style="border-top:0;padding-top:0"><h2>Latest news</h2><a class="more" href="{{ url_for('main.latest') }}">All →</a></div>
+          {% for a in latest %}{{ compact(a) }}{% endfor %}
+        </section>
+        {% endif %}
+        <div class="site-ad site-ad-rail"><span class="ad-label">Advertisement</span>{{ rectangle() }}</div>
+      </div>
+    </aside>
   </div>
-</article>
+
+  {% if related %}
+  <section class="mt-5" aria-labelledby="relatedTitle">
+    <div class="section-head"><h2 id="relatedTitle">Related stories</h2><a class="more" href="{{ url_for('main.category', category=article.category) }}">More {{ article.category_name }} →</a></div>
+    <div class="row g-4">{% for a in related %}<div class="col-12 col-sm-6 col-lg-3">{{ card(a, dek=False) }}</div>{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

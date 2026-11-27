@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block title %}{% block admin_title %}Dashboard{% endblock %} · Admin | {{ site_name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block body_attrs %}class="admin-body"{% endblock %}
+{% block chrome_top %}{% endblock %}
+{% block chrome_bottom %}{% endblock %}
+{% block ticker %}{% endblock %}
+{% block flashes %}{% endblock %}
+{% macro nav_link(endpoint, label, icon_name, match=None) -%}
+{% set active = request.endpoint == endpoint or (match and request.endpoint.startswith(match)) %}
+<a href="{{ url_for(endpoint) }}" class="{{ 'active' if active }}" {% if active %}aria-current="page"{% endif %}>{{ icon(icon_name, 18) }}{{ label }}</a>
+{%- endmacro %}
+{% block content %}
+<div class="admin-mobile-bar">
+  <button class="icon-btn" type="button" data-sidebar-toggle aria-label="Toggle admin menu">{{ icon('menu', 22) }}</button>
+  <span class="brand" style="font-size:1.2rem"><span class="brand-mark" aria-hidden="true">{{ site_name[:2] }}</span>Admin</span>
+  <button class="icon-btn" type="button" onclick="document.getElementById('themeToggle')?.click()" aria-label="Toggle dark mode">{{ icon('moon', 20) }}</button>
+</div>
+<div class="admin-shell">
+  <aside class="admin-sidebar" aria-label="Admin navigation">
+    <a class="brand" href="{{ url_for('admin.dashboard') }}"><span class="brand-mark" aria-hidden="true">{{ site_name[:2] }}</span>{{ site_name }}</a>
+    <div class="admin-label">Newsroom admin</div>
+    <nav class="admin-nav">
+      {{ nav_link('admin.dashboard', 'Overview', 'grid') }}
+      {{ nav_link('admin.articles', 'Stories', 'news', 'admin.article') }}
+      {{ nav_link('admin.categories', 'Categories', 'folder', 'admin.category') }}
+      {{ nav_link('admin.sources', 'Sources', 'rss', 'admin.source') }}
+      {{ nav_link('admin.sync', 'Synchronization', 'refresh', 'admin.sync') }}
+      {{ nav_link('admin.logs', 'Logs', 'list') }}
+    </nav>
+    <div class="mt-auto pt-4 d-grid gap-2">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.index') }}" target="_blank" rel="noopener">{{ icon('external', 15) }} View site</a>
+      <div class="d-flex gap-2">
+        <button id="themeToggle" class="btn btn-ghost btn-sm flex-fill" type="button" aria-label="Toggle dark mode"><span class="theme-icon-light">{{ icon('moon', 15) }} Dark</span><span class="theme-icon-dark">{{ icon('sun', 15) }} Light</span></button>
+        <form method="post" action="{{ url_for('admin.logout') }}" class="flex-fill d-grid">{{ action_form.hidden_tag() }}<button class="btn btn-ghost btn-sm" type="submit">{{ icon('logout', 15) }} Sign out</button></form>
+      </div>
+    </div>
+  </aside>
+  <div class="admin-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+      {% for cat, msg in messages %}<div class="alert alert-{{ 'danger' if cat == 'error' else cat }} alert-dismissible fade show" role="alert">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}
+    {% endif %}{% endwith %}
+    {% block admin_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

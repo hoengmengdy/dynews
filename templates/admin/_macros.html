@@ -1,0 +1,26 @@
+{% macro status_pill(status) -%}
+{% set s = (status or 'never').lower() %}
+{% if s in ['success', 'not modified'] %}<span class="pill pill-ok">{{ status|title }}</span>
+{% elif s in ['partial', 'partial failure', 'warning'] %}<span class="pill pill-warn">{{ status|title }}</span>
+{% elif s in ['failed', 'error'] %}<span class="pill pill-err">{{ status|title }}</span>
+{% elif s == 'running' %}<span class="pill pill-info"><span class="spinner-grow spinner-grow-sm" style="width:.5rem;height:.5rem" aria-hidden="true"></span>Running</span>
+{% elif s == 'info' %}<span class="pill">Info</span>
+{% else %}<span class="pill">{{ status or 'Never run' }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro post_button(action, label, cls='btn btn-ghost btn-xs', confirm=None, next=None, loading=None) -%}
+<form method="post" action="{{ action }}" class="inline-form" {% if confirm %}data-confirm="{{ confirm }}"{% endif %} {% if loading %}data-loading="{{ loading }}"{% endif %}>{{ action_form.hidden_tag() }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button class="{{ cls }}" type="submit">{{ label }}</button></form>
+{%- endmacro %}
+
+{% macro field(f, cls='form-control', help=True) -%}
+<div class="mb-3">
+  {% if f.type == 'BooleanField' %}
+    <div class="form-check form-switch">{{ f(class='form-check-input', role='switch') }} {{ f.label(class='form-check-label') }}</div>
+  {% else %}
+    {{ f.label(class='form-label fw-semibold small') }}
+    {{ f(class=(cls ~ (' is-invalid' if f.errors else '')), **kwargs) }}
+  {% endif %}
+  {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+  {% if help and f.description %}<div class="form-text">{{ f.description }}</div>{% endif %}
+</div>
+{%- endmacro %}

@@ -1,39 +1,202 @@
 import logging
-from flask import Flask
-from flask_wtf.csrf import CSRFProtect
-from sqlalchemy import inspect, text
+import os
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+from flask import Flask, jsonify, render_template, request, session
+from flask_wtf.csrf import CSRFError, CSRFProtect
+
 from config import Config
-from models import db
+from models import ImportStatus, db
 
 csrf = CSRFProtect()
+log = logging.getLogger(__name__)
+ASSET_VERSION = "2.0.0"
+
 
 def ensure_schema():
-    """Apply tiny additive migrations for existing development SQLite databases."""
-    if db.engine.dialect.name != "sqlite" or "import_status" not in inspect(db.engine).get_table_names():
-        return
-    columns = {column["name"] for column in inspect(db.engine).get_columns("import_status")}
-    additions = {"last_found": "INTEGER DEFAULT 0", "last_duplicates": "INTEGER DEFAULT 0",
-                 "last_failed": "INTEGER DEFAULT 0", "last_status": "VARCHAR(30) DEFAULT 'Never run'"}
-    for name, definition in additions.items():
-        if name not in columns:
-            db.session.execute(text(f"ALTER TABLE import_status ADD COLUMN {name} {definition}"))
-    db.session.commit()
+    """Create missing tables, apply additive migrations and seed defaults."""
+    from services.migrations import ensure_schema as run_migrations
 
-def create_app(config_object=Config):
+    db.create_all()
+    run_migrations()
+
+
+def register_template_helpers(app):
+    tz = ZoneInfo(app.config.get("APP_TIMEZONE", "Asia/Phnom_Penh"))
+
+    def to_local(value):
+        if not value:
+            return None
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(tz)
+
+    @app.template_filter("relative_time")
+    def relative_time(value):
+        if not value:
+            return "Unknown date"
+        delta = datetime.now(timezone.utc).replace(tzinfo=None) - value
+        if delta.total_seconds() < 0:
+            return "Just now"
+        if delta.days >= 7:
+            return to_local(value).strftime("%b %d, %Y")
+        if delta.days:
+            return f"{delta.days} day{'s' if delta.days != 1 else ''} ago"
+        hours = delta.seconds // 3600
+        if hours:
+            return f"{hours} hour{'s' if hours != 1 else ''} ago"
+        minutes = delta.seconds // 60
+        return "Just now" if minutes < 1 else f"{minutes} minute{'s' if minutes != 1 else ''} ago"
+
+    @app.template_filter("local_time")
+    def local_time(value, fmt=None):
+        """Format a UTC datetime in the site time zone (Asia/Phnom_Penh)."""
+        local = to_local(value)
+        if not local:
+            return "—"
+        return local.strftime(fmt) if fmt else local.strftime("%b %d, %Y · %H:%M") + " GMT+7"
+
+    @app.template_filter("iso_utc")
+    def iso_utc(value):
+        return value.replace(tzinfo=timezone.utc).isoformat() if value else ""
+
+    @app.template_filter("paragraphs")
+    def paragraphs(value):
+        return [p.strip() for p in (value or "").replace("\r\n", "\n").split("\n\n") if p.strip()]
+
+    @app.context_processor
+    def inject_globals():
+        from services import cache
+        from services.queries import breaking, nav_categories
+
+        try:
+            categories = nav_categories()
+            breaking_news = cache.cached("breaking_ticker", 60, lambda: [
+                {"title": a.title, "slug": a.slug, "published_at": a.published_at} for a in breaking(8)])
+        except Exception:  # never break page rendering because of navigation data
+            log.exception("Could not load navigation data")
+            db.session.rollback()
+            categories, breaking_news = [], []
+        return {
+            "site_name": app.config["SITE_NAME"],
+            "site_tagline": app.config["SITE_TAGLINE"],
+            "nav_categories": [c for c in categories if c["show_in_nav"] and c["count"]],
+            "all_categories": categories,
+            "breaking_news": breaking_news,
+            "asset_version": ASSET_VERSION,
+            "now_local": datetime.now(tz),
+            "is_admin": bool(session.get("admin_authenticated")),
+        }
+
+
+def register_error_handlers(app):
+    def wants_json():
+        return request.path.startswith("/api/")
+
+    def error(code, title, message):
+        if wants_json():
+            return jsonify({"error": {"code": code, "message": message}}), code
+        return render_template("error.html", code=code, title=title, message=message), code
+
+    app.register_error_handler(400, lambda e: error(400, "Bad request", "The request could not be processed."))
+    app.register_error_handler(401, lambda e: error(401, "Unauthorized", "Authentication is required."))
+    app.register_error_handler(403, lambda e: error(403, "Forbidden", "You do not have access to this page."))
+    app.register_error_handler(404, lambda e: error(404, "Page not found", "The story or page you were looking for doesn’t exist or was removed."))
+    app.register_error_handler(405, lambda e: error(405, "Method not allowed", "This action is not supported here."))
+    app.register_error_handler(429, lambda e: error(429, "Too many requests", "Please wait a moment and try again."))
+    app.register_error_handler(CSRFError, lambda e: error(400, "Session expired", "Your form session expired. Please go back, refresh the page and try again."))
+
+    @app.errorhandler(500)
+    def server_error(e):
+        db.session.rollback()
+        return error(500, "Something went wrong", "An unexpected error occurred. Please try again shortly.")
+
+
+def register_response_policies(app):
+    @app.after_request
+    def headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if request.is_secure:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        if request.path.startswith(("/admin", "/api/cron")):
+            response.headers["Cache-Control"] = "no-store"
+        elif (request.method == "GET" and response.status_code == 200 and "Cache-Control" not in response.headers
+              and not request.path.startswith("/static") and not session.modified and not session.get("admin_authenticated")
+              and "Set-Cookie" not in response.headers):
+            ttl = app.config.get("PUBLIC_CACHE_SECONDS", 60)
+            response.headers["Cache-Control"] = f"public, max-age={ttl}, s-maxage={ttl * 2}, stale-while-revalidate=300"
+        return response
+
+
+def register_on_request_sync(app):
+    """Serverless fallback: refresh stale news while handling a page request."""
+    if not app.config.get("SYNC_ON_REQUEST"):
+        return
+
+    @app.before_request
+    def refresh_if_stale():
+        if request.method != "GET" or request.path.startswith(("/static", "/admin", "/api")):
+            return
+        try:
+            from services.scheduler import sync_due
+            from services.rss_service import run_sync
+
+            due, _ = sync_due()
+            if due:
+                run_sync(trigger="request", lookup_images=False, deadline_seconds=8, only_if_due=True)
+        except Exception:
+            db.session.rollback()
+            log.exception("On-request synchronization failed")
+
+
+def create_app(config_object=Config, start_scheduler=True):
     app = Flask(__name__, instance_relative_config=True)
-    app.config.from_object(config_object)
-    db.init_app(app); csrf.init_app(app)
-    from routes.main import main
+    app.config.from_object(Config)  # defaults for every setting
+    if config_object is not Config:
+        app.config.from_object(config_object)
+    if not app.config.get("TESTING") and app.config["SECRET_KEY"] == "dev-only-change-me" and (os.getenv("VERCEL") or os.getenv("RENDER")):
+        log.warning("SECRET_KEY is using the development default. Set a long random SECRET_KEY in production.")
+    db.init_app(app)
+    csrf.init_app(app)
+
+    from routes.admin import admin
     from routes.api import api
-    app.register_blueprint(main); app.register_blueprint(api)
+    from routes.main import main
+
+    app.register_blueprint(main)
+    app.register_blueprint(api)
+    app.register_blueprint(admin)
     csrf.exempt(api)
+
+    register_template_helpers(app)
+    register_error_handlers(app)
+    register_response_policies(app)
+    register_on_request_sync(app)
+
     with app.app_context():
-        db.create_all()
         ensure_schema()
+        if db.session.get(ImportStatus, 1) is None:
+            db.session.add(ImportStatus(id=1, last_status="Never run"))
+            db.session.commit()
+
+    if start_scheduler and app.config.get("SCHEDULER_ENABLED") and not app.config.get("TESTING"):
+        # Started lazily by the first request each worker serves, so importing the
+        # module (tests, CLI tools, migrations) never spawns background threads.
+        from services.scheduler import init_scheduler
+
+        @app.before_request
+        def start_scheduler_once():
+            init_scheduler(app)
     return app
 
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 app = create_app()
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    app.run(debug=True)
+    app.run(host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "5000")),
+            debug=os.getenv("FLASK_DEBUG", "true").lower() == "true")

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} | {{ site_name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="container-xl error-page">
+  <div class="error-code">{{ code }}</div>
+  <h1 class="page-title">{{ title }}</h1>
+  <p class="page-dek mx-auto">{{ message }}</p>
+  <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+    <a class="btn btn-brand" href="{{ url_for('main.index') }}">Go to the homepage</a>
+    <a class="btn btn-ghost" href="{{ url_for('main.latest') }}">Latest news</a>
+  </div>
+  <form class="search-hero mx-auto mt-4" action="{{ url_for('main.search') }}" role="search">
+    <label class="visually-hidden" for="err-q">Search</label>
+    <input id="err-q" class="form-control" type="search" name="q" placeholder="Search for a story…" maxlength="200">
+    <button class="btn btn-ghost" type="submit">Search</button>
+  </form>
+</section>
+{% endblock %}

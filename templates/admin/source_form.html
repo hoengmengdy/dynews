@@ -1,0 +1,36 @@
+{% extends 'admin/base.html' %}
+{% from 'admin/_macros.html' import field with context %}
+{% block admin_title %}{{ 'Edit source' if source else 'Add source' }}{% endblock %}
+{% block admin_content %}
+<div class="admin-topbar"><div><h1>{{ 'Edit source' if source else 'Add source' }}</h1><p>Make sure the publisher allows its feed or API to be displayed on your site, and follow its attribution rules.</p></div><a class="btn btn-ghost" href="{{ url_for('admin.sources') }}">Cancel</a></div>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="row g-4">
+    <div class="col-12 col-xl-7">
+      <div class="card-x card-x-body">
+        {{ field(form.name, placeholder='e.g. BBC News · World') }}
+        {{ field(form.publisher, placeholder='e.g. BBC News') }}
+        {{ field(form.provider, cls='form-select') }}
+        {{ field(form.url, placeholder='https://…') }}
+        {{ field(form.api_key_env, placeholder='GUARDIAN_API_KEY') }}
+        {{ field(form.notes, rows=3) }}
+      </div>
+    </div>
+    <div class="col-12 col-xl-5">
+      <div class="card-x card-x-body">
+        {{ field(form.category, cls='form-select') }}
+        {{ field(form.auto_categorize) }}
+        {{ field(form.max_items) }}
+        {{ field(form.enabled) }}
+        {{ form.submit(class='btn btn-brand w-100') }}
+      </div>
+      <div class="card-x card-x-body mt-4 small text-muted-2">
+        <p class="fw-semibold text-body mb-2">Endpoint examples</p>
+        <p class="mb-2"><strong>RSS:</strong> any RSS 2.0 / Atom feed URL.</p>
+        <p class="mb-2"><strong>Guardian:</strong> <code>https://content.guardianapis.com/search?section=world</code> with key variable <code>GUARDIAN_API_KEY</code>.</p>
+        <p class="mb-0"><strong>NewsAPI:</strong> <code>https://newsapi.org/v2/top-headlines?country=us&amp;category=business</code> with key variable <code>NEWSAPI_KEY</code> (check that your NewsAPI plan permits production use).</p>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -1,5 +1,97 @@
-{% macro cards(items) %}<div class="row g-4">{% for article in items %}<div class="col-12 col-md-6 col-lg-4"><article class="news-card h-100">
-  <a href="{{ url_for('main.article', slug=article.slug) }}" class="image-wrap"><img src="{{ article.image_url or url_for('static', filename='images/fallback-news.svg') }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/fallback-news.svg') }}'"></a>
-  <div class="p-4 d-flex flex-column h-100"><div><span class="category">{{ article.category }}</span><span class="time">{{ article.published_at|relative_time }}</span></div><h2 class="card-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h2>
-  <p class="excerpt">{{ article.description|truncate(150) }}</p><div class="mt-auto d-flex justify-content-between align-items-center"><span class="source">NBC News • {{ article.published_at|relative_time }}</span><a class="read-link" href="{{ url_for('main.article', slug=article.slug) }}">Read More →</a></div></div>
-</article></div>{% else %}<div class="empty-state"><h2>No stories yet</h2><p>Run the RSS importer to add the latest NBC News headlines.</p></div>{% endfor %}</div>{% endmacro %}
+{% from '_icons.html' import icon %}
+{% set FALLBACK = url_for('static', filename='images/fallback-news.svg') %}
+
+{% macro story_img(article, eager=False, sizes='') -%}
+<img src="{{ article.image_url or FALLBACK }}" alt="" width="800" height="450" decoding="async" {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %} referrerpolicy="no-referrer" data-fallback="{{ FALLBACK }}">
+{%- endmacro %}
+
+{% macro bookmark_button(article) -%}
+<button type="button" class="bookmark-btn" data-bookmark="{{ article.id }}" aria-pressed="false" aria-label="Save “{{ article.title|truncate(60) }}” to bookmarks" title="Save">{{ icon('bookmark', 17) }}</button>
+{%- endmacro %}
+
+{% macro meta(article, show_source=True) -%}
+<div class="story-meta">
+  {% if article.is_breaking %}<span class="badge-live">Breaking</span>{% endif %}
+  {% if show_source %}<strong>{{ article.source }}</strong><span class="sep"></span>{% endif %}
+  <time datetime="{{ article.published_at|iso_utc }}" data-relative title="{{ article.published_at|local_time }}">{{ article.published_at|relative_time }}</time>
+  {{ bookmark_button(article) }}
+</div>
+{%- endmacro %}
+
+{% macro lead_story(article) -%}
+<article class="story story--lead">
+  <a class="story-media" href="{{ url_for('main.article', slug=article.slug) }}" tabindex="-1" aria-hidden="true">{{ story_img(article, eager=True) }}</a>
+  <div class="story-body">
+    <a class="kicker" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
+    <h2 class="story-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h2>
+    {% if article.description %}<p class="story-dek">{{ article.description }}</p>{% endif %}
+    {{ meta(article) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro card(article, dek=True) -%}
+<article class="story story--card reveal">
+  <a class="story-media" href="{{ url_for('main.article', slug=article.slug) }}" tabindex="-1" aria-hidden="true">{{ story_img(article) }}</a>
+  <div class="story-body">
+    <a class="kicker" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
+    <h3 class="story-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h3>
+    {% if dek and article.description %}<p class="story-dek">{{ article.description }}</p>{% endif %}
+    {{ meta(article) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro plain(article, dek=True) -%}
+<article class="story reveal">
+  <a class="story-media" href="{{ url_for('main.article', slug=article.slug) }}" tabindex="-1" aria-hidden="true">{{ story_img(article) }}</a>
+  <div class="story-body">
+    <h3 class="story-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h3>
+    {% if dek and article.description %}<p class="story-dek">{{ article.description }}</p>{% endif %}
+    {{ meta(article) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro row(article, dek=False) -%}
+<article class="story story--row">
+  <a class="story-media" href="{{ url_for('main.article', slug=article.slug) }}" tabindex="-1" aria-hidden="true">{{ story_img(article) }}</a>
+  <div class="story-body">
+    <a class="kicker" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
+    <h3 class="story-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h3>
+    {% if dek and article.description %}<p class="story-dek">{{ article.description }}</p>{% endif %}
+    {{ meta(article) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro compact(article) -%}
+<article class="story story--compact">
+  <div class="story-body">
+    <h3 class="story-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h3>
+    {{ meta(article) }}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro empty(title='No stories yet', text='New stories appear here automatically as soon as the news sources publish them.', icon_name='news') -%}
+<div class="empty-state">
+  <div class="empty-icon">{{ icon(icon_name, 28) }}</div>
+  <h2>{{ title }}</h2>
+  <p>{{ text }}</p>
+  {{ caller() if caller }}
+</div>
+{%- endmacro %}
+
+{% macro grid(items) -%}
+{% if items %}
+<div class="row g-4">
+  {% for article in items %}<div class="col-12 col-sm-6 col-lg-4">{{ card(article) }}</div>{% endfor %}
+</div>
+{% else %}
+{{ empty() }}
+{% endif %}
+{%- endmacro %}
+
+{# Backwards-compatible name used by older templates #}
+{% macro cards(items) %}{{ grid(items) }}{% endmacro %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from 'admin/_macros.html' import field with context %}
+{% block title %}Sign in · Admin | {{ site_name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block chrome_top %}{% endblock %}
+{% block chrome_bottom %}{% endblock %}
+{% block flashes %}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark" aria-hidden="true">{{ site_name[:2] }}</span>{{ site_name }}</a>
+    <h1>Admin sign in</h1>
+    <p class="text-muted-2 small mb-4">Manage stories, sources and automatic updates.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}<div class="alert alert-{{ cat }} py-2 small">{{ msg }}</div>{% endfor %}{% endwith %}
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.username, autocomplete='username', autofocus=True) }}
+      {{ field(form.password, autocomplete='current-password') }}
+      {{ form.submit(class='btn btn-brand w-100 mt-2') }}
+    </form>
+    <a class="d-block text-center small text-muted-2 mt-4" href="{{ url_for('main.index') }}">← Back to the site</a>
+  </div>
+</div>
+{% endblock %}
