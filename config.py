@@ -146,6 +146,10 @@ class Config:
     SYNC_ON_REQUEST = env_bool("SYNC_ON_REQUEST", IS_VERCEL)
     CRON_SECRET = env_value("CRON_SECRET", "")
 
+    # Google AdSense publisher ID (ca-pub-…). Used for the auto-ads script, the
+    # site-verification meta tag and /ads.txt. Set it to blank to turn AdSense off.
+    ADSENSE_CLIENT = os.getenv("ADSENSE_CLIENT", "ca-pub-9225457212199610").strip()
+
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", False)

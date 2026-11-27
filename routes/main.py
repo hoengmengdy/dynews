@@ -1,4 +1,4 @@
-from flask import Blueprint, Response, abort, current_app, render_template, request, send_from_directory, session, url_for
+from flask import Blueprint, Response, abort, current_app, render_template, request, session, url_for
 from markupsafe import escape
 
 from models import Article, Category, db
@@ -139,4 +139,7 @@ def robots():
 
 @main.route("/ads.txt")
 def ads_txt():
-    return send_from_directory(current_app.static_folder, "ads.txt", mimetype="text/plain")
+    """Authorized sellers file, generated from ADSENSE_CLIENT so it always matches the ad code."""
+    client = current_app.config.get("ADSENSE_CLIENT", "")
+    lines = [f"google.com, {client.removeprefix('ca-')}, DIRECT, f08c47fec0942fa0"] if client else []
+    return Response("\n".join(lines) + "\n", mimetype="text/plain")

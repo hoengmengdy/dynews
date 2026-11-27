@@ -80,6 +80,7 @@ def register_template_helpers(app):
             categories, breaking_news = [], []
         return {
             "site_name": app.config["SITE_NAME"],
+            "adsense_client": app.config.get("ADSENSE_CLIENT", ""),
             "site_tagline": app.config["SITE_TAGLINE"],
             "nav_categories": [c for c in categories if c["show_in_nav"] and c["count"]],
             "all_categories": categories,
