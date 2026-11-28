@@ -1,0 +1,13 @@
+# Never upload local secrets, databases or caches with `vercel deploy`.
+.env
+.env.*
+!.env.example
+instance/
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.claude/
+tests/
