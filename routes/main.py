@@ -1,4 +1,5 @@
-from flask import Blueprint, Response, abort, current_app, render_template, request, session, url_for
+from flask import (Blueprint, Response, abort, current_app, render_template, request, send_from_directory, session,
+                   url_for)
 from markupsafe import escape
 
 from models import Article, Category, db
@@ -135,6 +136,14 @@ def robots():
     body = ("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n"
             f"Sitemap: {url_for('main.sitemap', _external=True)}\n")
     return Response(body, mimetype="text/plain")
+
+
+@main.route("/cover.jpg")
+def cover():
+    """Default social-share image (1200×630), also used as the fallback og:image."""
+    response = send_from_directory(current_app.static_folder, "images/cover.jpg", mimetype="image/jpeg", max_age=86400)
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 @main.route("/ads.txt")

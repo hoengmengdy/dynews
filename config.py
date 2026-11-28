@@ -115,6 +115,10 @@ def engine_options(url):
 class Config:
     SITE_NAME = env_value("SITE_NAME", "Dy News")
     SITE_TAGLINE = env_value("SITE_TAGLINE", "World news, updated around the clock.")
+    # Homepage social-share preview (Facebook, Telegram, X…). The cover image is
+    # also the fallback og:image for any page without its own picture.
+    SOCIAL_TITLE = env_value("SOCIAL_TITLE", "DY News")
+    SOCIAL_DESCRIPTION = env_value("SOCIAL_DESCRIPTION", "ព័ត៌មានថ្មីៗ")
     SECRET_KEY = env_value("SECRET_KEY", "dev-only-change-me")
     SQLALCHEMY_DATABASE_URI = database_url()
     SQLALCHEMY_ENGINE_OPTIONS = engine_options(SQLALCHEMY_DATABASE_URI)

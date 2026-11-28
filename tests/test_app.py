@@ -346,6 +346,25 @@ class PublicTests(BaseCase):
         self.assertIn("data-share", html)
         self.assertIn(f'data-bookmark="{article.id}"', html)
 
+    def test_social_share_tags(self):
+        home = self.client.get("/").get_data(as_text=True)
+        for tag in ['<meta property="og:title" content="DY News">',
+                    '<meta property="og:description" content="ព័ត៌មានថ្មីៗ">',
+                    '<meta property="og:image" content="http://localhost/cover.jpg">',
+                    '<meta property="og:image:width" content="1200">',
+                    '<meta name="twitter:card" content="summary_large_image">',
+                    '<meta name="twitter:image" content="http://localhost/cover.jpg">']:
+            self.assertIn(tag, home)
+        cover = self.client.get("/cover.jpg")
+        self.assertEqual((cover.status_code, cover.mimetype), (200, "image/jpeg"))
+        article = Article.query.first()  # has its own image
+        html = self.client.get(f"/article/{article.slug}").get_data(as_text=True)
+        self.assertIn(f'<meta property="og:image" content="{article.image_url}">', html)
+        self.assertIn(f'<meta property="og:title" content="{article.title} | Dy News">', html)
+        self.assertEqual(html.count('property="og:image"'), 1)
+        latest = self.client.get("/latest").get_data(as_text=True)  # no own image -> cover fallback
+        self.assertIn('<meta property="og:image" content="http://localhost/cover.jpg">', latest)
+
     def test_titles_are_escaped(self):
         import_feed_content(rss_with([("&lt;script&gt;alert(1)&lt;/script&gt; headline here", "https://e.com/x", "x", "d")]), "E", "world")
         self.assertEqual(Article.query.filter_by(guid="x").one().title, "headline here")  # markup stripped on import

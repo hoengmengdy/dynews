@@ -3,6 +3,8 @@
 {% from '_ads.html' import wide_inline, column_inline, rectangle, skyscraper_tall, skyscraper_short, native, sponsored %}
 {% from '_icons.html' import icon %}
 
+{% block og_title %}{{ social_title }}{% endblock %}
+{% block og_description %}{{ social_description }}{% endblock %}
 {% block head %}
 <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": site_name, "url": url_for('main.index', _external=True),
   "potentialAction": {"@type": "SearchAction", "target": url_for('main.search', _external=True) ~ "?q={search_term_string}", "query-input": "required name=search_term_string"}}|tojson }}</script>

@@ -81,6 +81,8 @@ def register_template_helpers(app):
         return {
             "site_name": app.config["SITE_NAME"],
             "adsense_client": app.config.get("ADSENSE_CLIENT", ""),
+            "social_title": app.config.get("SOCIAL_TITLE") or app.config["SITE_NAME"],
+            "social_description": app.config.get("SOCIAL_DESCRIPTION") or app.config["SITE_TAGLINE"],
             "site_tagline": app.config["SITE_TAGLINE"],
             "nav_categories": [c for c in categories if c["show_in_nav"] and c["count"]],
             "all_categories": categories,

@@ -11,14 +11,19 @@
   <meta name="theme-color" content="#c8102e">
   <link rel="canonical" href="{% block canonical %}{{ request.base_url }}{% endblock %}">
   <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+  {% set default_og_image = url_for('main.cover', _external=True) %}
   <meta property="og:site_name" content="{{ site_name }}">
-  <meta property="og:title" content="{{ self.title()|striptags|trim }}">
-  <meta property="og:description" content="{{ self.description()|striptags|trim }}">
+  <meta property="og:title" content="{% block og_title %}{{ self.title()|striptags|trim }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ self.description()|striptags|trim }}{% endblock %}">
   <meta property="og:url" content="{{ self.canonical()|trim }}">
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ default_og_image }}{% endblock %}">
+  {% if self.og_image()|trim == default_og_image %}<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{% endif %}
+  <meta property="og:image:alt" content="{{ self.og_title()|trim }}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ self.title()|striptags|trim }}">
-  <meta name="twitter:description" content="{{ self.description()|striptags|trim }}">
+  <meta name="twitter:title" content="{{ self.og_title()|trim }}">
+  <meta name="twitter:description" content="{{ self.og_description()|trim }}">
+  <meta name="twitter:image" content="{{ self.og_image()|trim }}">
   {% block social %}{% endblock %}
   {% if adsense_client %}
   <meta name="google-adsense-account" content="{{ adsense_client }}">
