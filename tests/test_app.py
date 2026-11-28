@@ -600,7 +600,7 @@ class ConfigTests(unittest.TestCase):
     def test_vercel_uses_a_valid_postgres_database_url(self):
         with patch.dict(os.environ, {"VERCEL": "1", "DATABASE_URL": "postgres://user:pass@db.example/news", "ENABLE_PERSISTENT_DATABASE": "true"}):
             from config import database_url
-            self.assertEqual(database_url(), "postgresql://user:pass@db.example/news")
+            self.assertEqual(database_url(), "postgresql+psycopg://user:pass@db.example/news")
 
     def test_vercel_ignores_an_invalid_database_placeholder(self):
         with patch.dict(os.environ, {"VERCEL": "1", "DATABASE_URL": "<database-url>"}):
@@ -619,7 +619,7 @@ class DatabaseHealthTests(BaseCase):
 
 
 class UnreachablePostgresConfig(TestConfig):
-    SQLALCHEMY_DATABASE_URI = "postgresql://user:secret-pass@127.0.0.1:1/news"
+    SQLALCHEMY_DATABASE_URI = "postgresql+psycopg://user:secret-pass@127.0.0.1:1/news"
     DATABASE_FALLBACK_ENABLED = True
 
 

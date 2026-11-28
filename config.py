@@ -93,15 +93,27 @@ def default_database_url():
     return "sqlite:///news.db"
 
 
+def normalize_postgres_url(url):
+    """Pin the psycopg 3 driver so the URL works with every SQLAlchemy version.
+
+    SQLAlchemy 2.0 maps plain ``postgresql://`` to psycopg2 while 2.1 maps it to
+    psycopg 3; naming the driver avoids depending on whichever is installed.
+    """
+    for prefix in ("postgres://", "postgresql://", "postgresql+psycopg2://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def database_url():
     """Select a database URL that is safe for the current runtime."""
     configured_url = env_value("DATABASE_URL", "")
     if os.getenv("VERCEL"):
         persistent_enabled = env_value("ENABLE_PERSISTENT_DATABASE", "false").lower() == "true"
-        if persistent_enabled and configured_url.startswith(("postgresql://", "postgres://")):
-            return configured_url.replace("postgres://", "postgresql://", 1)
+        if persistent_enabled and configured_url.startswith(("postgresql://", "postgres://", "postgresql+")):
+            return normalize_postgres_url(configured_url)
         return default_database_url()
-    return (configured_url or default_database_url()).replace("postgres://", "postgresql://", 1)
+    return normalize_postgres_url(configured_url or default_database_url())
 
 
 def engine_options(url):
