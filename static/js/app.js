@@ -309,9 +309,10 @@
      show a clear "Watch on Instagram" card instead of an empty box. */
   $$('.video-instagram').forEach((figure) => {
     setTimeout(() => {
-      const frame = $('iframe.instagram-media', figure);
+      const frame = $('iframe', figure);
       if (frame && frame.offsetHeight >= 250) return;
-      $$('.instagram-media', figure).forEach((el) => el.remove());
+      // Instagram renames the blockquote's class once processed, so match by tag.
+      $$('blockquote, iframe', figure).forEach((el) => el.remove());
       const fallback = $('.video-fallback', figure);
       if (fallback) fallback.hidden = false;
     }, 9000);
