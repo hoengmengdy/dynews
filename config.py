@@ -165,6 +165,10 @@ class Config:
     # Google AdSense publisher ID (ca-pub-…). Used for the auto-ads script, the
     # site-verification meta tag and /ads.txt. Set it to blank to turn AdSense off.
     ADSENSE_CLIENT = os.getenv("ADSENSE_CLIENT", "ca-pub-5437602044124743").strip()
+    # Site-wide popunder / in-page push scripts from the banner network. Off by default:
+    # they can show adult or deceptive ads, which risks AdSense approval.
+    # Set AD_GLOBAL_SCRIPTS=true in the environment to switch them back on.
+    AD_GLOBAL_SCRIPTS = env_bool("AD_GLOBAL_SCRIPTS", False)
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

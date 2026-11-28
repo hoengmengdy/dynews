@@ -149,6 +149,6 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
 <script src="{{ url_for('static', filename='js/app.js', v=asset_version) }}" defer></script>
 {% block scripts %}{% endblock %}
-{% block ad_scripts %}{{ global_scripts() }}{% endblock %}
+{% block ad_scripts %}{% if ad_global_scripts %}{{ global_scripts() }}{% endif %}{% endblock %}
 </body>
 </html>

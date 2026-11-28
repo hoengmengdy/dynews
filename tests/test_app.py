@@ -330,9 +330,17 @@ class PublicTests(BaseCase):
         self.assertNotIn(b"4300339037772943", response.data)
         for marker in [b'id="adConfig"', b"95c35852e4e1cd03f8da8fd4d9b88b4b", b"b92b2520ec1877409603ec1228a9af3f",
                        b"https://bicea.org/21/87a42109e89ce54af5f1063f51861521", b"container-87a42109e89ce54af5f1063f51861521",
-                       b"https://afders.org/1/d65e2274131d9ee092efc074e6738a33", b"https://bicea.org/14/520eeb5fd470cf6cc421688cf3ec88f3",
                        b"https://arwf.org/4/239478e3712dc8d74fc8486c0b1f4ffa", b'id="adSticky"']:
             self.assertIn(marker, response.data)
+        global_scripts = [b"https://afders.org/1/d65e2274131d9ee092efc074e6738a33",
+                          b"https://bicea.org/14/520eeb5fd470cf6cc421688cf3ec88f3"]
+        for marker in global_scripts:  # popunder / in-page push are off by default
+            self.assertNotIn(marker, response.data)
+        self.app.config["AD_GLOBAL_SCRIPTS"] = True
+        enabled = self.client.get("/latest").data
+        for marker in global_scripts:
+            self.assertIn(marker, enabled)
+        self.app.config["AD_GLOBAL_SCRIPTS"] = False
         self.assertNotIn(b"highperformanceformat.com", response.data)  # old network removed
         self.assertEqual(response.data.count(b'id="container-87a42109e89ce54af5f1063f51861521"'), 1)  # native once per page
         slug = Article.query.first().slug
