@@ -168,8 +168,12 @@ def dashboard():
     by_category = (db.session.query(Article.category, func.count(Article.id)).filter(Article.is_published.is_(True))
                    .group_by(Article.category).order_by(func.count(Article.id).desc()).all())
     names = dict(db.session.query(Category.slug, Category.name).all())
+    from app import database_kind
+
+    db_kind = database_kind(current_app.config["SQLALCHEMY_DATABASE_URI"])
     return render_template(
-        "admin/dashboard.html", stats=stats, settings=all_settings(),
+        "admin/dashboard.html", stats=stats, settings=all_settings(), db_kind=db_kind,
+        db_fallback=current_app.config.get("DATABASE_FALLBACK"),
         status=db.session.get(ImportStatus, 1), next_run=next_run_estimate(),
         running=lock_holder(SYNC_LOCK), scheduler_active=scheduler_running(),
         recent_articles=Article.query.order_by(Article.created_at.desc(), Article.id.desc()).limit(8).all(),

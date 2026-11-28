@@ -116,6 +116,26 @@ def status():
                     "articles": queries.published().count()})
 
 
+@api.get("/health")
+def health():
+    """Which database is in use and whether it answers. Never exposes credentials."""
+    from app import database_kind
+
+    kind = database_kind(current_app.config["SQLALCHEMY_DATABASE_URI"])
+    body = {"ok": True, "database": kind, "persistent": kind in ("postgresql", "sqlite"),
+            "fallback": current_app.config.get("DATABASE_FALLBACK")}
+    try:
+        body["articles"] = Article.query.count()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Health check query failed")
+        body["ok"] = False
+    response = jsonify(body)
+    response.status_code = 200 if body["ok"] else 503
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @api.route("/cron/sync", methods=["GET", "POST"])
 def cron_sync():
     """Trigger a sync from Vercel Cron, GitHub Actions or any external scheduler.

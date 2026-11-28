@@ -156,6 +156,39 @@ def register_on_request_sync(app):
             log.exception("On-request synchronization failed")
 
 
+def database_kind(uri):
+    if uri.startswith("postgresql"):
+        return "postgresql"
+    if uri in ("sqlite://", "sqlite:///:memory:"):
+        return "sqlite-memory"
+    return "sqlite" if uri.startswith("sqlite") else uri.split(":", 1)[0]
+
+
+def check_database(app):
+    """On serverless hosts, fall back to a temporary database if PostgreSQL is unreachable.
+
+    Keeps the site online instead of failing every request; /api/health and the
+    admin dashboard report the fallback so it can be fixed.
+    """
+    app.config["DATABASE_FALLBACK"] = None
+    uri = app.config["SQLALCHEMY_DATABASE_URI"]
+    if not uri.startswith("postgresql") or not app.config.get("DATABASE_FALLBACK_ENABLED", bool(os.getenv("VERCEL"))):
+        return
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.pool import NullPool
+
+    try:
+        engine = create_engine(uri, poolclass=NullPool, connect_args={"connect_timeout": 6})
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        engine.dispose()
+    except Exception as exc:  # never log the URL: it contains the password
+        log.error("PostgreSQL is unreachable (%s); using a temporary in-memory database instead.", type(exc).__name__)
+        app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite://"
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {}
+        app.config["DATABASE_FALLBACK"] = type(exc).__name__
+
+
 def create_app(config_object=Config, start_scheduler=True):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(Config)  # defaults for every setting
@@ -163,6 +196,7 @@ def create_app(config_object=Config, start_scheduler=True):
         app.config.from_object(config_object)
     if not app.config.get("TESTING") and app.config["SECRET_KEY"] == "dev-only-change-me" and (os.getenv("VERCEL") or os.getenv("RENDER")):
         log.warning("SECRET_KEY is using the development default. Set a long random SECRET_KEY in production.")
+    check_database(app)
     db.init_app(app)
     csrf.init_app(app)
 

@@ -60,6 +60,8 @@ class BaseCase(unittest.TestCase):
 
     def setUp(self):
         cache.clear()
+        from routes import admin as admin_routes
+        admin_routes._failed_logins.clear()  # sign-in lockout state is per process
         self.app = create_app(self.config)
         self.client = self.app.test_client()
         self.ctx = self.app.app_context()
@@ -604,6 +606,35 @@ class ConfigTests(unittest.TestCase):
         with patch.dict(os.environ, {"VERCEL": "1", "DATABASE_URL": "<database-url>"}):
             from config import database_url
             self.assertEqual(database_url(), "sqlite://")
+
+
+class DatabaseHealthTests(BaseCase):
+    def test_health_reports_database(self):
+        data = self.client.get("/api/health").json
+        self.assertEqual((data["ok"], data["database"], data["persistent"], data["fallback"]),
+                         (True, "sqlite-memory", False, None))
+        self.assertEqual(data["articles"], 1)
+        self.login()
+        self.assertIn(b"Temporary database", self.client.get("/admin/").data)
+
+
+class UnreachablePostgresConfig(TestConfig):
+    SQLALCHEMY_DATABASE_URI = "postgresql://user:secret-pass@127.0.0.1:1/news"
+    DATABASE_FALLBACK_ENABLED = True
+
+
+class FallbackTests(unittest.TestCase):
+    def test_unreachable_postgres_falls_back_instead_of_crashing(self):
+        with self.assertLogs("app", level="ERROR") as logs:
+            app = create_app(UnreachablePostgresConfig)
+        self.assertNotIn("secret-pass", "\n".join(logs.output))  # password never logged
+        with app.app_context():
+            data = app.test_client().get("/api/health").json
+            self.assertEqual((data["ok"], data["database"]), (True, "sqlite-memory"))
+            self.assertEqual(data["fallback"], "OperationalError")
+            self.assertEqual(app.test_client().get("/").status_code, 200)
+            db.session.remove()
+            db.drop_all()
 
 
 class LegacyMigrationTests(unittest.TestCase):

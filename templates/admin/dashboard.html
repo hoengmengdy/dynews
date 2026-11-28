@@ -11,6 +11,14 @@
   </div>
 </div>
 
+{% if db_kind == 'sqlite-memory' %}
+<div class="alert alert-warning">
+  <strong>Temporary database.</strong>
+  {% if db_fallback %}PostgreSQL could not be reached ({{ db_fallback }}), so the site is running on a temporary in-memory database.
+  {% else %}The site is running on a temporary in-memory database (set <code>ENABLE_PERSISTENT_DATABASE=true</code> with a valid PostgreSQL <code>DATABASE_URL</code> in Vercel).{% endif %}
+  Stories, edits and settings made here are lost when the server restarts, and older article links can stop working.
+</div>
+{% endif %}
 <div class="row g-3 mb-4">
   <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Published stories</div><div class="kpi-value">{{ '{:,}'.format(stats.published) }}</div><div class="kpi-sub">{{ stats.last_24h }} added in the last 24 h{% if stats.drafts %} · {{ stats.drafts }} drafts{% endif %}</div></div></div>
   <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Categories</div><div class="kpi-value">{{ stats.categories }}</div><div class="kpi-sub">{{ by_category|length }} with stories</div></div></div>
