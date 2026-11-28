@@ -37,7 +37,7 @@
         <nav class="breadcrumb-nav" aria-label="Breadcrumb"><a href="{{ url_for('main.index') }}">Home</a> / <a href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a></nav>
         {% if not article.is_published %}<div class="alert alert-warning py-2">Draft — only visible to administrators.</div>{% endif %}
         <div class="d-flex align-items-center gap-2">
-          <a class="kicker" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
+          <a class="kicker" data-cat="{{ article.category }}" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
           {% if article.is_breaking %}<span class="badge-live">Breaking</span>{% endif %}
         </div>
         <h1 class="article-title">{{ article.title }}</h1>

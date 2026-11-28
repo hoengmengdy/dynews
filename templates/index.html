@@ -72,7 +72,7 @@
       {# ---------- category sections ---------- #}
       {% for section in sections %}
       <section class="home-block" aria-labelledby="sec-{{ section.category.slug }}">
-        <div class="section-head"><h2 id="sec-{{ section.category.slug }}">{{ section.category.name }}</h2><a class="more" href="{{ url_for('main.category', category=section.category.slug) }}">More {{ section.category.name }} →</a></div>
+        <div class="section-head" data-cat="{{ section.category.slug }}"><h2 id="sec-{{ section.category.slug }}">{{ section.category.name }}</h2><a class="more" href="{{ url_for('main.category', category=section.category.slug) }}">More {{ section.category.name }} →</a></div>
         <div class="row g-4">
           <div class="col-12 col-md-7">{{ plain(section.articles[0]) }}</div>
           <div class="col-12 col-md-5">

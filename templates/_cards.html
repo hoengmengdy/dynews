@@ -24,10 +24,10 @@
 {%- endmacro %}
 
 {% macro lead_story(article) -%}
-<article class="story story--lead">
+<article class="story story--lead story--hero">
   <a class="story-media" href="{{ url_for('main.article', slug=article.slug) }}" tabindex="-1" aria-hidden="true">{{ story_img(article, eager=True) }}</a>
   <div class="story-body">
-    <a class="kicker" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
+    <a class="kicker" data-cat="{{ article.category }}" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
     <h2 class="story-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h2>
     {% if article.description %}<p class="story-dek">{{ article.description }}</p>{% endif %}
     {{ meta(article) }}
@@ -39,7 +39,7 @@
 <article class="story story--card reveal">
   <a class="story-media" href="{{ url_for('main.article', slug=article.slug) }}" tabindex="-1" aria-hidden="true">{{ story_img(article) }}</a>
   <div class="story-body">
-    <a class="kicker" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
+    <a class="kicker" data-cat="{{ article.category }}" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
     <h3 class="story-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h3>
     {% if dek and article.description %}<p class="story-dek">{{ article.description }}</p>{% endif %}
     {{ meta(article) }}
@@ -62,7 +62,7 @@
 <article class="story story--row">
   <a class="story-media" href="{{ url_for('main.article', slug=article.slug) }}" tabindex="-1" aria-hidden="true">{{ story_img(article) }}</a>
   <div class="story-body">
-    <a class="kicker" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
+    <a class="kicker" data-cat="{{ article.category }}" href="{{ url_for('main.category', category=article.category) }}">{{ article.category_name }}</a>
     <h3 class="story-title"><a href="{{ url_for('main.article', slug=article.slug) }}">{{ article.title }}</a></h3>
     {% if dek and article.description %}<p class="story-dek">{{ article.description }}</p>{% endif %}
     {{ meta(article) }}

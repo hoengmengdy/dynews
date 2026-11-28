@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script>(function(){try{var t=localStorage.getItem('ktn-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-bs-theme',t)}catch(e){}})();</script>
+  <script>document.documentElement.classList.add('js');(function(){try{var t=localStorage.getItem('ktn-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-bs-theme',t)}catch(e){}})();</script>
   <title>{% block title %}{{ site_name }} — {{ site_tagline }}{% endblock %}</title>
   <meta name="description" content="{% block description %}{{ site_name }}: the latest world, politics, business, technology and health headlines, updated automatically from trusted publishers.{% endblock %}">
   <meta name="theme-color" content="#c8102e">
@@ -65,7 +65,7 @@
       </div>
     </div>
   </div>
-  <nav class="section-nav d-none d-lg-block" aria-label="Sections">
+  <nav class="section-nav" aria-label="Sections">
     <div class="container-xl">
       <ul>
         <li><a href="{{ url_for('main.index') }}" {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>Home</a></li>
