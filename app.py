@@ -148,6 +148,9 @@ def register_on_request_sync(app):
     """Serverless fallback: refresh stale news while handling a page request."""
     if not app.config.get("SYNC_ON_REQUEST"):
         return
+    import time as _time
+
+    last_check = {"at": float("-inf")}
 
     @app.before_request
     def refresh_if_stale():
@@ -155,6 +158,10 @@ def register_on_request_sync(app):
             return
         if is_crawler(request.headers.get("User-Agent", "")):
             return  # link-preview bots (X, Facebook, Telegram…) time out quickly: never make them wait
+        now = _time.monotonic()
+        if now - last_check["at"] < 60:
+            return  # check at most once a minute per server instance
+        last_check["at"] = now
         try:
             from services.scheduler import sync_due
             from services.rss_service import run_sync
