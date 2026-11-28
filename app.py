@@ -216,6 +216,15 @@ def check_database(app):
         else:
             reason += f": {classify_db_error(str(exc))}"
         log.error("PostgreSQL is unreachable (%s); using a temporary in-memory database instead.", reason)
+        if not isinstance(exc, ImportError):
+            # Detail for the private server log only, with any credentials removed.
+            from urllib.parse import urlparse
+
+            detail = str(exc)
+            parsed = urlparse(uri)
+            for secret in filter(None, [uri, parsed.password]):
+                detail = detail.replace(secret, "***")
+            log.error("PostgreSQL connection detail: %s", detail[:500])
         app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite://"
         app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {}
         app.config["DATABASE_FALLBACK"] = reason
