@@ -2,6 +2,7 @@
 {% from '_cards.html' import card, compact, bookmark_button with context %}
 {% from '_ads.html' import column_inline, native, rectangle, skyscraper_tall, sponsored %}
 {% from '_icons.html' import icon %}
+{% from '_video.html' import video_embed with context %}
 {% set canonical_url = url_for('main.article', slug=article.slug, _external=True) %}
 {% block title %}{{ article.title }} | {{ site_name }}{% endblock %}
 {% block description %}{{ (article.description or article.title)|striptags|truncate(155) }}{% endblock %}
@@ -59,7 +60,9 @@
           </div>
         </div>
 
-        {% if article.image_url %}
+        {% if article.video_url %}
+        {{ video_embed(article.video_url, article.title) }}
+        {% elif article.image_url %}
         <figure class="article-figure">
           <img src="{{ article.image_url }}" alt="Image for: {{ article.title }}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-fallback="{{ url_for('static', filename='images/fallback-news.svg') }}">
           <figcaption>Image: {{ article.source }}</figcaption>

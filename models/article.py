@@ -21,6 +21,7 @@ class Article(db.Model):
     description = db.Column(db.Text)  # short excerpt supplied by the feed/API
     content = db.Column(db.Text)  # only used for articles written in the admin
     image_url = db.Column(db.Text)
+    video_url = db.Column(db.Text)  # Instagram / YouTube / TikTok / Facebook link, embedded on the page
     author = db.Column(db.String(200))
     source = db.Column(db.String(120), nullable=False, default="NBC News", index=True)  # publisher name
     source_id = db.Column(db.Integer, db.ForeignKey("news_sources.id", ondelete="SET NULL"), index=True)
@@ -61,6 +62,7 @@ class Article(db.Model):
             "slug": self.slug,
             "description": self.description or "",
             "image_url": self.image_url,
+            "video_url": self.video_url,
             "author": self.author,
             "source": self.source,
             "category": self.category_name,

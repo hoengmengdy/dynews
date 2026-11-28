@@ -26,6 +26,7 @@ ADDITIVE_COLUMNS = {
     },
     "articles": {
         "content": ("TEXT", "TEXT"),
+        "video_url": ("TEXT", "TEXT"),
         "author": ("VARCHAR(200)", "VARCHAR(200)"),
         "source_id": ("INTEGER", "INTEGER"),
         "origin": ("VARCHAR(20) NOT NULL DEFAULT 'rss'", "VARCHAR(20) NOT NULL DEFAULT 'rss'"),

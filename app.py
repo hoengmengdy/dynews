@@ -11,7 +11,7 @@ from models import ImportStatus, db
 
 csrf = CSRFProtect()
 log = logging.getLogger(__name__)
-ASSET_VERSION = "2.1.0"
+ASSET_VERSION = "2.2.0"
 
 
 def ensure_schema():
@@ -60,6 +60,12 @@ def register_template_helpers(app):
     @app.template_filter("iso_utc")
     def iso_utc(value):
         return value.replace(tzinfo=timezone.utc).isoformat() if value else ""
+
+    @app.template_filter("video")
+    def video_filter(url):
+        from services.video import parse_video
+
+        return parse_video(url)
 
     @app.template_filter("paragraphs")
     def paragraphs(value):

@@ -597,6 +597,56 @@ class AdminTests(BaseCase):
         self.assertEqual(Article.query.count(), 1)
 
 
+class VideoTests(BaseCase):
+    def test_link_recognition(self):
+        from services.video import parse_video
+        cases = {
+            "https://www.instagram.com/reel/DAbc123XyZ/?igsh=abc": ("instagram", "https://www.instagram.com/reel/DAbc123XyZ/", True),
+            "instagram.com/p/C9xYz12345/": ("instagram", "https://www.instagram.com/p/C9xYz12345/", False),
+            "https://www.instagram.com/some.user/reel/DAbc123XyZ/": ("instagram", "https://www.instagram.com/reel/DAbc123XyZ/", True),
+            "https://www.instagram.com/reels/DAbc123XyZ/": ("instagram", "https://www.instagram.com/reel/DAbc123XyZ/", True),
+            "https://youtu.be/dQw4w9WgXcQ?t=3": ("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", False),
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=x": ("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", False),
+            "https://youtube.com/shorts/dQw4w9WgXcQ": ("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", True),
+            "https://www.tiktok.com/@someone/video/7312345678901234567": ("tiktok", "https://www.tiktok.com/@someone/video/7312345678901234567", True),
+            "https://www.facebook.com/page/videos/1234567890/": ("facebook", "https://www.facebook.com/page/videos/1234567890/", False),
+        }
+        for url, (provider, canonical, vertical) in cases.items():
+            v = parse_video(url)
+            self.assertIsNotNone(v, url)
+            self.assertEqual((v["provider"], v["url"], v["vertical"]), (provider, canonical, vertical), url)
+        for bad in ["", "https://www.instagram.com/someuser/", "https://example.com/reel/abc", "javascript:alert(1)",
+                    "https://www.youtube.com/watch?v=short", "https://evil.com/?u=instagram.com/reel/DAbc123XyZ/"]:
+            self.assertIsNone(parse_video(bad), bad)
+
+    def test_admin_story_with_instagram_video(self):
+        self.login()
+        response = self.client.post("/admin/articles/new", data={
+            "title": "Video story from Instagram", "category": "world", "source": "Dy News", "is_published": "y",
+            "video_url": "https://www.instagram.com/reel/DAbc123XyZ/?igsh=tracking"}, follow_redirects=True)
+        self.assertIn(b"Story created", response.data)
+        article = Article.query.filter_by(title="Video story from Instagram").one()
+        self.assertEqual(article.video_url, "https://www.instagram.com/reel/DAbc123XyZ/")  # tracking removed
+        html = self.client.get(f"/article/{article.slug}").get_data(as_text=True)
+        self.assertIn('class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/DAbc123XyZ/?utm_source=ig_embed"', html)
+        self.assertIn('src="https://www.instagram.com/embed.js"', html)
+        self.assertIn("badge-video", self.client.get("/latest").get_data(as_text=True))
+        self.assertEqual(self.client.get(f"/api/news/{article.id}").json["video_url"], article.video_url)
+
+    def test_youtube_embed_and_invalid_link(self):
+        self.login()
+        self.client.post("/admin/articles/new", data={"title": "YouTube clip story", "category": "world",
+                                                      "source": "Dy News", "is_published": "y",
+                                                      "video_url": "https://youtu.be/dQw4w9WgXcQ"})
+        article = Article.query.filter_by(title="YouTube clip story").one()
+        html = self.client.get(f"/article/{article.slug}").get_data(as_text=True)
+        self.assertIn('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0"', html)
+        bad = self.client.post("/admin/articles/new", data={"title": "Broken video link story", "category": "world",
+                                                            "source": "Dy News", "video_url": "https://example.com/clip.mp4"})
+        self.assertIn(b"supported video link", bad.data)
+        self.assertIsNone(Article.query.filter_by(title="Broken video link story").first())
+
+
 class CsrfConfig(TestConfig):
     WTF_CSRF_ENABLED = True
 

@@ -32,6 +32,10 @@ class ArticleForm(FlaskForm):
     content = TextAreaField("Story text", validators=[Optional(), Length(max=100_000)],
                             description="Only for stories written by your newsroom. Separate paragraphs with a blank line. Plain text only.")
     category = SelectField("Category", validators=[DataRequired()])
+    video_url = StringField("Video link (Instagram, YouTube, TikTok or Facebook)",
+                            validators=[Optional(), Length(max=2000)],
+                            description="Paste the post or Reel link, e.g. https://www.instagram.com/reel/ABC123xyz/. "
+                                        "The video is embedded with the platform's own player and credits the creator.")
     image_url = URLField("Image URL", validators=[Optional(), URL(require_tld=True), http_url, Length(max=2000)])
     author = StringField("Author / byline", validators=[Optional(), Length(max=200)])
     source = StringField("Source / publisher", validators=[DataRequired(), Length(max=120)])
@@ -42,6 +46,13 @@ class ArticleForm(FlaskForm):
     is_featured = BooleanField("Featured on the homepage")
     is_breaking = BooleanField("Breaking news (shown in the ticker for 24h)")
     submit = SubmitField("Save story")
+
+
+    def validate_video_url(self, field):
+        from services.video import PROVIDERS, parse_video
+
+        if field.data and not parse_video(field.data):
+            raise ValidationError(f"This isn't a supported video link. Paste a public {PROVIDERS} post or video link.")
 
 
 class CategoryForm(FlaskForm):

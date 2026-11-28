@@ -19,6 +19,7 @@
         {{ field(form.description, rows=3) }}
         {% if not article or article.is_manual %}{{ field(form.content, rows=14) }}{% else %}{{ form.content(style='display:none') }}
         <p class="small text-muted-2">Imported stories only show the publisher's summary and link to the original article. Full text is never copied.</p>{% endif %}
+        {{ field(form.video_url, placeholder='https://www.instagram.com/reel/…') }}
         {{ field(form.image_url, placeholder='https://…') }}
       </div>
     </div>

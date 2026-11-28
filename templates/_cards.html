@@ -12,6 +12,7 @@
 {% macro meta(article, show_source=True) -%}
 <div class="story-meta">
   {% if article.is_breaking %}<span class="badge-live">Breaking</span>{% endif %}
+  {% if article.video_url %}<span class="badge-video">▶ Video</span>{% endif %}
   {% if show_source %}<strong>{{ article.source }}</strong><span class="sep"></span>{% endif %}
   <time datetime="{{ article.published_at|iso_utc }}" data-relative title="{{ article.published_at|local_time }}">{{ article.published_at|relative_time }}</time>
   {{ bookmark_button(article) }}

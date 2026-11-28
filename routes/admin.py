@@ -18,6 +18,7 @@ from models import Article, Category, ImportStatus, NewsSource, SyncLog, SyncRun
 from services import cache
 from services.categorizer import GENERAL_CATEGORIES
 from services.fetchers import fetch_source
+from services.video import parse_video
 from services.locks import lock_holder
 from services.rss_service import SYNC_LOCK, article_slug, run_sync
 from services.migrations import title_fingerprint
@@ -220,6 +221,8 @@ def _apply_article_form(form, article):
     article.content = (form.content.data or "").strip() or None
     article.category = form.category.data
     article.image_url = (form.image_url.data or "").strip() or None
+    video = parse_video(form.video_url.data)
+    article.video_url = video["url"] if video else None
     article.author = (form.author.data or "").strip() or None
     article.source = form.source.data.strip()
     article.is_published = form.is_published.data

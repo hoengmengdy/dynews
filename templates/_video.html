@@ -1,0 +1,22 @@
+{# Official embed for a video link (see services/video.py). Never re-hosts the video. #}
+{% macro video_embed(url, title='') -%}
+{% set v = url|video %}
+{% if v %}
+<figure class="video-embed video-{{ v.provider }}{{ ' is-vertical' if v.vertical }}">
+  {% if v.provider == 'instagram' %}
+    <blockquote class="instagram-media" data-instgrm-permalink="{{ v.url }}?utm_source=ig_embed" data-instgrm-version="14"
+      style="background:#fff;border:0;border-radius:12px;margin:0 auto;max-width:540px;min-width:280px;width:100%;">
+      <a href="{{ v.url }}" target="_blank" rel="noopener noreferrer">Watch this video on Instagram</a>
+    </blockquote>
+    <script async src="https://www.instagram.com/embed.js"></script>
+  {% else %}
+    <div class="video-frame">
+      <iframe src="{{ v.embed }}" title="{{ title or 'Video' }}" loading="lazy" allowfullscreen
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+  {% endif %}
+  <figcaption>Video: <a href="{{ v.url }}" target="_blank" rel="noopener noreferrer">view on {{ {'instagram': 'Instagram', 'youtube': 'YouTube', 'tiktok': 'TikTok', 'facebook': 'Facebook'}[v.provider] }} ↗</a></figcaption>
+</figure>
+{% endif %}
+{%- endmacro %}
