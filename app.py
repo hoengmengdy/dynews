@@ -167,6 +167,7 @@ def database_kind(uri):
 DB_ERROR_CATEGORIES = [
     ("password authentication failed", "wrong username or password"),
     ("could not translate host name", "database host not found"),
+    ("failed to resolve host", "database host not found"),
     ("name or service not known", "database host not found"),
     ("nodename nor servname", "database host not found"),
     ("does not exist", "database or user does not exist"),
