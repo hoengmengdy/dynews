@@ -11,7 +11,7 @@ from models import ImportStatus, db
 
 csrf = CSRFProtect()
 log = logging.getLogger(__name__)
-ASSET_VERSION = "2.2.2"
+ASSET_VERSION = "2.2.3"
 
 
 def ensure_schema():

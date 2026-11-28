@@ -311,7 +311,7 @@
     setTimeout(() => {
       const frame = $('iframe.instagram-media', figure);
       if (frame && frame.offsetHeight >= 250) return;
-      ($('iframe.instagram-media', figure) || $('blockquote.instagram-media', figure))?.remove();
+      $$('.instagram-media', figure).forEach((el) => el.remove());
       const fallback = $('.video-fallback', figure);
       if (fallback) fallback.hidden = false;
     }, 9000);
