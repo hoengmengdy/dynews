@@ -22,6 +22,7 @@ class Article(db.Model):
     content = db.Column(db.Text)  # only used for articles written in the admin
     image_url = db.Column(db.Text)
     video_url = db.Column(db.Text)  # Instagram / YouTube / TikTok / Facebook link, embedded on the page
+    image_checked_at = db.Column(db.DateTime)  # when /img/<id> last looked for a missing image
     author = db.Column(db.String(200))
     source = db.Column(db.String(120), nullable=False, default="NBC News", index=True)  # publisher name
     source_id = db.Column(db.Integer, db.ForeignKey("news_sources.id", ondelete="SET NULL"), index=True)
@@ -50,6 +51,11 @@ class Article(db.Model):
     @property
     def is_manual(self):
         return self.origin == "manual"
+
+    @property
+    def needs_image_lookup(self):
+        """No image from the feed yet, and the publisher's page hasn't been checked."""
+        return not self.image_url and not self.image_checked_at and self.has_external_link
 
     @property
     def has_external_link(self):

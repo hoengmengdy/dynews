@@ -2,8 +2,8 @@ from flask import (Blueprint, Response, abort, current_app, render_template, req
                    url_for)
 from markupsafe import escape
 
-from models import Article, Category, db
-from services import queries
+from models import Article, Category, db, utcnow
+from services import fetchers, queries
 from services.rss_service import fetch_and_store_news
 
 main = Blueprint("main", __name__)
@@ -80,6 +80,35 @@ def source(name):
     return render_template("category.html", title=name, kicker="Publisher", category=None,
                            description=f"Headlines and summaries from {name}.",
                            pagination=paginate(query.order_by(*queries.NEWEST)))
+
+
+@main.route("/img/<int:article_id>")
+def article_image(article_id):
+    """Image for a story whose feed had none.
+
+    The first request reads the og:image of the publisher's article page once,
+    stores it, and redirects; later requests (and pages) use the stored image.
+    Only the story's stored source URL is ever fetched, so callers can't make the
+    server request arbitrary addresses.
+    """
+    from flask import redirect
+
+    fallback = url_for("static", filename="images/fallback-news.svg")
+    item = db.session.get(Article, article_id)
+    if not item or not item.is_published:
+        abort(404)
+    if not item.image_url and not item.image_checked_at and item.has_external_link:
+        found = fetchers.safe_url(fetchers.lookup_page_image(item.source_url))
+        item.image_url = fetchers.upgrade_image_url(found) if found else None
+        item.image_checked_at = utcnow()
+        db.session.commit()
+    if item.image_url:
+        response = redirect(item.image_url, code=302)
+        response.headers["Cache-Control"] = "public, max-age=86400"
+    else:
+        response = redirect(fallback, code=302)
+        response.headers["Cache-Control"] = "public, max-age=3600"
+    return response
 
 
 @main.route("/article/<slug>")

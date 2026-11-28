@@ -147,6 +147,32 @@ class ImportTests(BaseCase):
         repair_data()
         self.assertEqual(Article.query.filter_by(guid="bg").one().image_url, signed)
 
+    def test_missing_images_are_fetched_once_on_demand(self):
+        import_feed_content(rss_with([("Story without a feed image", "https://www.aljazeera.com/news/x", "aj1", "d")]), "Al Jazeera", "world")
+        article = Article.query.filter_by(guid="aj1").one()
+        self.assertIsNone(article.image_url)
+        card_html = self.client.get("/latest").get_data(as_text=True)
+        self.assertIn(f'src="/img/{article.id}"', card_html)
+        photo = "https://www.aljazeera.com/wp-content/uploads/photo.jpg"
+        with patch("services.fetchers.lookup_page_image", return_value=photo) as lookup:
+            first = self.client.get(f"/img/{article.id}")
+            second = self.client.get(f"/img/{article.id}")
+        self.assertEqual((first.status_code, first.headers["Location"]), (302, photo))
+        self.assertEqual(second.headers["Location"], photo)
+        lookup.assert_called_once_with("https://www.aljazeera.com/news/x")  # fetched only once
+        self.assertEqual(db.session.get(Article, article.id).image_url, photo)
+        self.assertIn(f'src="{photo}"', self.client.get("/latest").get_data(as_text=True))  # stored image used directly
+
+    def test_missing_image_not_found_uses_fallback_and_is_not_refetched(self):
+        import_feed_content(rss_with([("Another story without an image", "https://www.aljazeera.com/news/y", "aj2", "d")]), "Al Jazeera", "world")
+        article = Article.query.filter_by(guid="aj2").one()
+        with patch("services.fetchers.lookup_page_image", return_value=None) as lookup:
+            self.assertTrue(self.client.get(f"/img/{article.id}").headers["Location"].endswith("fallback-news.svg"))
+            self.client.get(f"/img/{article.id}")
+        lookup.assert_called_once()
+        self.assertIn("fallback-news.svg", self.client.get("/latest").get_data(as_text=True))
+        self.assertEqual(self.client.get("/img/99999").status_code, 404)
+
     def test_unknown_category_is_created(self):
         import_feed_content(rss_with([("Gardening tips for spring", "https://e.com/g", "g1", "d")]), "E", "lifestyle")
         self.assertIsNotNone(Category.query.filter_by(slug="lifestyle").first())

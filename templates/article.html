@@ -8,7 +8,7 @@
 {% block description %}{{ (article.description or article.title)|striptags|truncate(155) }}{% endblock %}
 {% block canonical %}{{ canonical_url }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block og_image %}{{ article.image_url or url_for('main.cover', _external=True) }}{% endblock %}
+{% block og_image %}{{ article.image_url or (url_for('main.article_image', article_id=article.id, _external=True) if article.needs_image_lookup else url_for('main.cover', _external=True)) }}{% endblock %}
 {% block social %}
   <meta property="article:published_time" content="{{ article.published_at|iso_utc }}">
   <meta property="article:modified_time" content="{{ article.updated_at|iso_utc }}">
@@ -62,9 +62,9 @@
 
         {% if article.video_url %}
         {{ video_embed(article.video_url, article.title) }}
-        {% elif article.image_url %}
+        {% elif article.image_url or article.needs_image_lookup %}
         <figure class="article-figure">
-          <img src="{{ article.image_url }}" alt="Image for: {{ article.title }}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-fallback="{{ url_for('static', filename='images/fallback-news.svg') }}">
+          <img src="{{ article.image_url or url_for('main.article_image', article_id=article.id) }}" alt="Image for: {{ article.title }}" width="1200" height="675" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-fallback="{{ url_for('static', filename='images/fallback-news.svg') }}">
           <figcaption>Image: {{ article.source }}</figcaption>
         </figure>
         {% endif %}
