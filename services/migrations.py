@@ -103,6 +103,18 @@ def seed_defaults():
     db.session.commit()
 
 
+def repair_data():
+    """One-off data fixes; each statement is idempotent."""
+    # Guardian image URLs are signed; an earlier version rewrote width=... to 1200,
+    # which invalidates the signature (HTTP 401). 700 is the largest rendition the
+    # Guardian feed provides, i.e. the URL that was originally imported.
+    db.session.execute(text(
+        "UPDATE articles SET image_url = REPLACE(image_url, 'width=1200', 'width=700') "
+        "WHERE image_url LIKE 'https://i.guim.co.uk/%' AND image_url LIKE '%width=1200%'"))
+    db.session.commit()
+
+
 def ensure_schema():
     apply_migrations()
     seed_defaults()
+    repair_data()

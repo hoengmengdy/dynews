@@ -135,6 +135,18 @@ class ImportTests(BaseCase):
         self.assertTrue(Article.query.filter_by(guid="q1").one().is_breaking)
         self.assertIn(b"ticker", self.client.get("/").data)
 
+    def test_signed_guardian_images_are_not_modified_and_old_ones_repaired(self):
+        from services.fetchers import upgrade_image_url
+        from services.migrations import repair_data
+        signed = "https://i.guim.co.uk/img/media/abc/0_0_5000_4000/master/5000.jpg?width=700&quality=85&auto=format&fit=max&s=sig"
+        self.assertEqual(upgrade_image_url(signed), signed)
+        self.assertIn("/standard/976/", upgrade_image_url("https://ichef.bbci.co.uk/ace/standard/240/x/y.jpg"))
+        db.session.add(Article(title="Broken Guardian image", slug="bg", source="The Guardian", source_url="https://g.com/x",
+                               category="world", published_at=utcnow(), guid="bg", image_url=signed.replace("width=700", "width=1200")))
+        db.session.commit()
+        repair_data()
+        self.assertEqual(Article.query.filter_by(guid="bg").one().image_url, signed)
+
     def test_unknown_category_is_created(self):
         import_feed_content(rss_with([("Gardening tips for spring", "https://e.com/g", "g1", "d")]), "E", "lifestyle")
         self.assertIsNotNone(Category.query.filter_by(slug="lifestyle").first())

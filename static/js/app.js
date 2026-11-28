@@ -29,12 +29,16 @@
   });
 
   /* ------------------------------------------------------------ image fallback (error events don't bubble; use capture) */
-  document.addEventListener('error', (event) => {
-    const img = event.target;
+  const useFallback = (img) => {
     if (img instanceof HTMLImageElement && img.dataset.fallback && img.src.indexOf(img.dataset.fallback) === -1) {
       img.src = img.dataset.fallback;
     }
-  }, true);
+  };
+  document.addEventListener('error', (event) => useFallback(event.target), true);
+  // Images that already failed before this (deferred) script ran.
+  $$('img[data-fallback]').forEach((img) => {
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) useFallback(img);
+  });
 
   /* ------------------------------------------------------------ relative times */
   const relative = (iso) => {

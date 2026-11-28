@@ -86,9 +86,9 @@ def upgrade_image_url(url):
     """Request larger renditions from CDNs that encode the width in the URL."""
     if not url:
         return url
-    url = re.sub(r"(ichef\.bbci\.co\.uk/(?:ace|news)/(?:standard|ws)/)\d+/", r"\g<1>976/", url)
-    url = re.sub(r"(i\.guim\.co\.uk/img/.+?)width=\d+", r"\g<1>width=1200", url)
-    return url
+    # Only unsigned CDNs. Signed image URLs (e.g. The Guardian's i.guim.co.uk,
+    # which carry an "s=" signature) must never be edited: any change returns 401.
+    return re.sub(r"(ichef\.bbci\.co\.uk/(?:ace|news)/(?:standard|ws)/)\d+/", r"\g<1>976/", url)
 
 
 def _width(item):
