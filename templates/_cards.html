@@ -2,7 +2,11 @@
 {% set FALLBACK = url_for('static', filename='images/fallback-news.svg') %}
 
 {% macro story_img(article, eager=False, sizes='') -%}
+{% if not article.image_url and article.video_url %}
+<span class="video-thumb video-thumb-{{ (article.video_url|video or {}).get('provider', 'video') }}" aria-hidden="true"><span class="video-thumb-play">▶</span></span>
+{% else %}
 <img src="{{ article.image_url or FALLBACK }}" alt="" width="800" height="450" decoding="async" {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %} referrerpolicy="no-referrer" data-fallback="{{ FALLBACK }}">
+{% endif %}
 {%- endmacro %}
 
 {% macro bookmark_button(article) -%}

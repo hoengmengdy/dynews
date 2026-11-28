@@ -244,6 +244,14 @@ img { max-width: 100%; }
 .video-instagram .instagram-media { box-shadow: var(--shadow) !important; }
 .video-fallback { display: flex; align-items: center; gap: 1rem; max-width: 540px; margin: 0 auto; padding: 1.25rem 1.4rem; border-radius: var(--radius); background: linear-gradient(135deg, #833ab4, #fd1d1d 55%, #fcb045); color: #fff; box-shadow: var(--shadow); }
 .video-fallback[hidden] { display: none; }
+/* card placeholder for video stories without an image */
+.video-thumb { display: grid; place-items: center; width: 100%; height: 100%; background: linear-gradient(135deg, #1b1d22, #3a3f4a); transition: transform .6s var(--ease); }
+.video-thumb-instagram { background: linear-gradient(135deg, #833ab4, #fd1d1d 55%, #fcb045); }
+.video-thumb-youtube { background: linear-gradient(135deg, #7a0000, #ff0000); }
+.video-thumb-tiktok { background: linear-gradient(135deg, #010101, #25f4ee 160%); }
+.video-thumb-facebook { background: linear-gradient(135deg, #0b3d91, #1877f2); }
+.video-thumb-play { display: grid; place-items: center; width: 64px; height: 64px; padding-left: 4px; border-radius: 50%; background: rgba(255, 255, 255, .25); color: #fff; font-size: 1.6rem; backdrop-filter: blur(4px); }
+.story:hover .video-thumb { transform: scale(1.04); }
 .video-fallback:hover { color: #fff; transform: translateY(-2px); transition: transform .2s var(--ease); }
 .video-fallback-play { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .25); font-size: 1.4rem; }
 .video-fallback strong { display: block; font-size: 1.05rem; }
