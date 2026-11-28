@@ -164,6 +164,33 @@ def database_kind(uri):
     return "sqlite" if uri.startswith("sqlite") else uri.split(":", 1)[0]
 
 
+DB_ERROR_CATEGORIES = [
+    ("password authentication failed", "wrong username or password"),
+    ("could not translate host name", "database host not found"),
+    ("name or service not known", "database host not found"),
+    ("nodename nor servname", "database host not found"),
+    ("does not exist", "database or user does not exist"),
+    ("timeout", "connection timed out"),
+    ("timed out", "connection timed out"),
+    ("connection refused", "connection refused"),
+    ("ssl", "SSL required or rejected"),
+    ("endpoint", "database endpoint disabled or deleted"),
+    ("suspended", "database suspended"),
+    ("too many connections", "too many connections"),
+    ("invalid dsn", "invalid connection string"),
+    ("missing \"=\"", "invalid connection string"),
+]
+
+
+def classify_db_error(message):
+    """Map a driver error to a short category. The raw message may contain host or user names."""
+    lowered = message.lower()
+    for needle, category in DB_ERROR_CATEGORIES:
+        if needle in lowered:
+            return category
+    return "connection failed"
+
+
 def check_database(app):
     """On serverless hosts, fall back to a temporary database if PostgreSQL is unreachable.
 
@@ -186,6 +213,8 @@ def check_database(app):
         reason = type(exc).__name__
         if isinstance(exc, ImportError) and getattr(exc, "name", None):
             reason += f": {exc.name}"  # the missing module name is safe to show
+        else:
+            reason += f": {classify_db_error(str(exc))}"
         log.error("PostgreSQL is unreachable (%s); using a temporary in-memory database instead.", reason)
         app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite://"
         app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {}

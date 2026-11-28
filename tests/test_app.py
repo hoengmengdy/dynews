@@ -631,7 +631,8 @@ class FallbackTests(unittest.TestCase):
         with app.app_context():
             data = app.test_client().get("/api/health").json
             self.assertEqual((data["ok"], data["database"]), (True, "sqlite-memory"))
-            self.assertEqual(data["fallback"], "OperationalError")
+            self.assertTrue(data["fallback"].startswith("OperationalError: "))
+            self.assertNotIn("127.0.0.1", data["fallback"])  # host/user never exposed
             self.assertEqual(app.test_client().get("/").status_code, 200)
             db.session.remove()
             db.drop_all()
