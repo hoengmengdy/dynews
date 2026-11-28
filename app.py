@@ -182,11 +182,14 @@ def check_database(app):
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         engine.dispose()
-    except Exception as exc:  # never log the URL: it contains the password
-        log.error("PostgreSQL is unreachable (%s); using a temporary in-memory database instead.", type(exc).__name__)
+    except Exception as exc:  # never log the URL or driver message: they can contain the password
+        reason = type(exc).__name__
+        if isinstance(exc, ImportError) and getattr(exc, "name", None):
+            reason += f": {exc.name}"  # the missing module name is safe to show
+        log.error("PostgreSQL is unreachable (%s); using a temporary in-memory database instead.", reason)
         app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite://"
         app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {}
-        app.config["DATABASE_FALLBACK"] = type(exc).__name__
+        app.config["DATABASE_FALLBACK"] = reason
 
 
 def create_app(config_object=Config, start_scheduler=True):
