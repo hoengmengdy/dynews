@@ -255,6 +255,23 @@ class SchedulerTests(BaseCase):
         self.assertFalse(scheduler_running())
 
 
+class OnRequestSyncConfig(TestConfig):
+    SYNC_ON_REQUEST = True
+
+
+class OnRequestSyncTests(BaseCase):
+    config = OnRequestSyncConfig
+
+    def test_crawlers_never_wait_for_a_sync(self):
+        slug = Article.query.first().slug
+        with patch("services.rss_service.run_sync") as runner:
+            for agent in ["Twitterbot/1.0", "facebookexternalhit/1.1", "TelegramBot (like TwitterBot)", "Googlebot/2.1"]:
+                self.assertEqual(self.client.get(f"/article/{slug}", headers={"User-Agent": agent}).status_code, 200)
+            runner.assert_not_called()
+            self.client.get("/", headers={"User-Agent": "Mozilla/5.0 (iPhone)"})
+            runner.assert_called_once()
+
+
 class CronConfig(TestConfig):
     CRON_SECRET = "cron-secret"
 

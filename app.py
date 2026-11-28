@@ -135,6 +135,15 @@ def register_response_policies(app):
         return response
 
 
+CRAWLER_HINTS = ("bot", "crawl", "spider", "slurp", "facebookexternalhit", "facebookcatalog", "embedly",
+                 "whatsapp", "telegram", "discord", "slack", "linkedin", "skype", "vkshare", "pinterest", "preview")
+
+
+def is_crawler(user_agent):
+    agent = (user_agent or "").lower()
+    return any(hint in agent for hint in CRAWLER_HINTS)
+
+
 def register_on_request_sync(app):
     """Serverless fallback: refresh stale news while handling a page request."""
     if not app.config.get("SYNC_ON_REQUEST"):
@@ -144,6 +153,8 @@ def register_on_request_sync(app):
     def refresh_if_stale():
         if request.method != "GET" or request.path.startswith(("/static", "/admin", "/api")):
             return
+        if is_crawler(request.headers.get("User-Agent", "")):
+            return  # link-preview bots (X, Facebook, Telegram…) time out quickly: never make them wait
         try:
             from services.scheduler import sync_due
             from services.rss_service import run_sync
