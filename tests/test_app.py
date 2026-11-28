@@ -645,6 +645,25 @@ class VideoTests(BaseCase):
         self.assertIn("badge-video", self.client.get("/latest").get_data(as_text=True))
         self.assertEqual(self.client.get(f"/api/news/{article.id}").json["video_url"], article.video_url)
 
+    def test_video_links_rejected_as_image_or_imported_source(self):
+        self.login()
+        article = Article.query.first()  # imported from RSS
+        original_url = article.source_url
+        reel = "https://www.instagram.com/reel/DeCmWI7Dcab/"
+        response = self.client.post(f"/admin/articles/{article.id}/edit", data={
+            "title": article.title, "category": "world", "source": "NBC News", "is_published": "y",
+            "video_url": reel, "image_url": reel, "source_url": reel})
+        html = response.get_data(as_text=True)
+        self.assertIn("not an image", html)
+        self.assertIn("publisher&#39;s original article", html)
+        self.assertEqual(db.session.get(Article, article.id).source_url, original_url)  # nothing saved
+        ok = self.client.post(f"/admin/articles/{article.id}/edit", data={
+            "title": article.title, "category": "world", "source": "NBC News", "is_published": "y",
+            "video_url": reel, "source_url": original_url}, follow_redirects=True)
+        self.assertIn(b"Story updated", ok.data)
+        self.assertEqual(db.session.get(Article, article.id).video_url, reel)
+        self.assertIn(b'class="video-fallback"', self.client.get(f"/article/{article.slug}").data)
+
     def test_youtube_embed_and_invalid_link(self):
         self.login()
         self.client.post("/admin/articles/new", data={"title": "YouTube clip story", "category": "world",

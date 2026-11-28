@@ -242,6 +242,12 @@ img { max-width: 100%; }
 .video-tiktok .video-frame { max-width: 340px; margin: 0 auto; aspect-ratio: 9 / 17.5; background: #fff; }
 .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .video-instagram .instagram-media { box-shadow: var(--shadow) !important; }
+.video-fallback { display: flex; align-items: center; gap: 1rem; max-width: 540px; margin: 0 auto; padding: 1.25rem 1.4rem; border-radius: var(--radius); background: linear-gradient(135deg, #833ab4, #fd1d1d 55%, #fcb045); color: #fff; box-shadow: var(--shadow); }
+.video-fallback[hidden] { display: none; }
+.video-fallback:hover { color: #fff; transform: translateY(-2px); transition: transform .2s var(--ease); }
+.video-fallback-play { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .25); font-size: 1.4rem; }
+.video-fallback strong { display: block; font-size: 1.05rem; }
+.video-fallback small { display: block; opacity: .9; font-size: .82rem; }
 .badge-video { display: inline-flex; align-items: center; padding: .1rem .45rem; border-radius: 4px; background: var(--text); color: var(--bg); font-size: .65rem; font-weight: 800; letter-spacing: .04em; }
 
 /* --------------------------------------------------------------- buttons, chips, forms */

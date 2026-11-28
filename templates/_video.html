@@ -9,6 +9,11 @@
       <a href="{{ v.url }}" target="_blank" rel="noopener noreferrer">Watch this video on Instagram</a>
     </blockquote>
     <script async src="https://www.instagram.com/embed.js"></script>
+    {# Shown instead when Instagram won't play the video here (embedding disabled, private or restricted). #}
+    <a class="video-fallback" href="{{ v.url }}" target="_blank" rel="noopener noreferrer" hidden>
+      <span class="video-fallback-play" aria-hidden="true">▶</span>
+      <span><strong>Watch this video on Instagram</strong><small>The creator only allows it to be played on Instagram.</small></span>
+    </a>
   {% else %}
     <div class="video-frame">
       <iframe src="{{ v.embed }}" title="{{ title or 'Video' }}" loading="lazy" allowfullscreen

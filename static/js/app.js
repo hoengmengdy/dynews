@@ -303,6 +303,20 @@
     });
   }
 
+  /* ------------------------------------------------------------ Instagram embeds
+     Instagram resizes its player once a video loads. If it is still collapsed after
+     a while, the creator disabled embedding (or the post is private/restricted):
+     show a clear "Watch on Instagram" card instead of an empty box. */
+  $$('.video-instagram').forEach((figure) => {
+    setTimeout(() => {
+      const frame = $('iframe.instagram-media', figure);
+      if (frame && frame.offsetHeight >= 250) return;
+      ($('iframe.instagram-media', figure) || $('blockquote.instagram-media', figure))?.remove();
+      const fallback = $('.video-fallback', figure);
+      if (fallback) fallback.hidden = false;
+    }, 9000);
+  });
+
   /* ------------------------------------------------------------ admin helpers */
   $$('[data-confirm]').forEach((form) => form.addEventListener('submit', (e) => { if (!confirm(form.dataset.confirm)) e.preventDefault(); }));
   $$('[data-loading]').forEach((form) => form.addEventListener('submit', () => {

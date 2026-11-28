@@ -14,6 +14,19 @@ _YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _TIKTOK = re.compile(r"^/@[A-Za-z0-9._-]+/video/(\d{8,25})/?$")
 
 
+SOCIAL_HOSTS = ("instagram.com", "instagr.am", "youtube.com", "youtu.be", "tiktok.com", "facebook.com", "fb.watch")
+
+
+def is_social_link(url):
+    """True for links to social-media post/video pages (which are not images or articles)."""
+    try:
+        host = (urlparse(url.strip() if re.match(r"^https?://", url.strip(), re.I) else "https://" + url.strip()).hostname or "")
+    except (ValueError, AttributeError):
+        return False
+    host = host.lower().removeprefix("www.").removeprefix("m.").removeprefix("web.")
+    return any(host == h or host.endswith("." + h) for h in SOCIAL_HOSTS)
+
+
 def parse_video(url):
     """Return embed info for a supported video URL, or ``None``.
 

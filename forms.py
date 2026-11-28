@@ -48,11 +48,28 @@ class ArticleForm(FlaskForm):
     submit = SubmitField("Save story")
 
 
+    # Set by the edit view for stories imported from a feed/API (their source_url is the publisher's article).
+    imported = False
+
     def validate_video_url(self, field):
         from services.video import PROVIDERS, parse_video
 
         if field.data and not parse_video(field.data):
             raise ValidationError(f"This isn't a supported video link. Paste a public {PROVIDERS} post or video link.")
+
+    def validate_image_url(self, field):
+        from services.video import is_social_link
+
+        if field.data and is_social_link(field.data):
+            raise ValidationError("This is a link to a post or video page, not an image. Put video links in "
+                                  "“Video link”, and use a direct image address here (usually ending in .jpg, .png or .webp).")
+
+    def validate_source_url(self, field):
+        from services.video import is_social_link
+
+        if self.imported and field.data and is_social_link(field.data):
+            raise ValidationError("For imported stories this must stay the link to the publisher's original article, "
+                                  "so readers can read the full story there. Put video links in “Video link”.")
 
 
 class CategoryForm(FlaskForm):

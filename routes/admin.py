@@ -266,6 +266,7 @@ def article_new():
 def article_edit(article_id):
     article = db.get_or_404(Article, article_id)
     form = ArticleForm(obj=article)
+    form.imported = article.origin != "manual"
     form.category.choices = category_choices()
     if article.category not in {slug for slug, _ in form.category.choices}:
         form.category.choices.append((article.category, article.category_name))
